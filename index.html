@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZENTRIX | Portal de Juegos</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Orbitron para estética arcade e Inter para interfaz -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome para iconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        arcade: ['Orbitron', 'sans-serif'],
+                    },
+                    colors: {
+                        zentrix: {
+                            bg: '#090910',
+                            card: '#131322',
+                            border: '#252542',
+                            cyan: '#00f3ff',
+                            purple: '#b026ff',
+                            green: '#00ff88',
+                            pink: '#ff007f'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Fondo gamer oscuro con destellos neón */
+        body {
+            background-color: #090910;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(176, 38, 255, 0.14) 0%, transparent 42%),
+                radial-gradient(circle at 85% 80%, rgba(0, 243, 255, 0.14) 0%, transparent 42%),
+                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        /* Brillo neón en el logotipo */
+        .neon-logo {
+            text-shadow: 
+                0 0 8px rgba(0, 243, 255, 0.8),
+                0 0 20px rgba(176, 38, 255, 0.6),
+                0 0 35px rgba(176, 38, 255, 0.4);
+        }
+
+        /* Ocultar barra de scroll visual en menú móvil manteniendo desplazamiento táctil */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Cuadrícula Uniforme Estilo Friv (Todas las tarjetas del mismo tamaño) */
+        .friv-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        @media (min-width: 480px) {
+            .friv-grid {
+                grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+                gap: 14px;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .friv-grid {
+                grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+                gap: 16px;
+            }
+        }
+
+        /* Tarjeta individual de juego (Cuadrada uniforme 1:1) */
+        .game-tile {
+            position: relative;
+            display: block;
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            border-radius: 16px;
+            overflow: hidden;
+            background-color: #131322;
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+            border: 2px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+        }
+
+        .game-tile:hover {
+            transform: translateY(-4px) scale(1.03);
+            z-index: 20;
+            border-color: #00f3ff;
+            box-shadow: 0 0 22px rgba(0, 243, 255, 0.45), 0 12px 24px rgba(0, 0, 0, 0.7);
+        }
+
+        /* Imagen del icono del juego */
+        .game-tile img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.35s ease;
+        }
+
+        .game-tile:hover img {
+            transform: scale(1.08);
+        }
+
+        /* Capa oscura con título adaptable */
+        .tile-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(9, 9, 16, 0.96) 0%, rgba(9, 9, 16, 0.5) 55%, transparent 100%);
+            opacity: 1;
+            transition: opacity 0.22s ease, background 0.22s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 8px;
+        }
+
+        /* Título que se adapta automáticamente a textos cortos o largos (máx. 2 líneas) */
+        .game-title {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            word-break: break-word;
+            hyphens: auto;
+            font-size: clamp(0.65rem, 2.4vw, 0.85rem);
+            line-height: 1.2;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+        }
+
+        @media (min-width: 768px) {
+            .tile-overlay {
+                opacity: 0;
+                padding: 12px;
+                background: linear-gradient(to top, rgba(9, 9, 16, 0.96) 0%, rgba(9, 9, 16, 0.6) 60%, transparent 100%);
+            }
+            .game-tile:hover .tile-overlay,
+            .game-tile:focus-visible .tile-overlay {
+                opacity: 1;
+            }
+            .game-title {
+                font-size: 0.85rem;
+                line-height: 1.25;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- =====================================================================
+         BARRA SUPERIOR RESPONSIVA (ADAPTADA PARA TELÉFONO Y ESCRITORIO)
+    ====================================================================== -->
+    <header class="sticky top-0 z-40 bg-[#090910]/95 backdrop-blur-xl border-b border-zentrix-border px-3 py-2.5 sm:px-6 sm:py-3.5">
+        <div class="max-w-7xl mx-auto">
+            
+            <!-- Fila Superior: Logo + Botón Menú Móvil + Buscador -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-4">
+                
+                <!-- Logo ZENTRIX -->
+                <a href="index.html" class="flex items-center gap-2.5 group shrink-0">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-zentrix-cyan via-zentrix-purple to-zentrix-pink p-[2px] shadow-lg shadow-zentrix-purple/30 group-hover:rotate-6 transition-transform">
+                        <div class="w-full h-full bg-[#090910] rounded-[10px] flex items-center justify-center">
+                            <i class="fa-solid fa-gamepad text-base sm:text-lg text-zentrix-cyan"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <h1 class="font-arcade text-xl sm:text-3xl font-black tracking-wider bg-gradient-to-r from-zentrix-cyan via-white to-zentrix-purple bg-clip-text text-transparent neon-logo leading-none">
+                            ZENTRIX
+                        </h1>
+                        <p class="text-[9px] sm:text-[10px] uppercase tracking-widest text-slate-400 font-semibold mt-0.5">
+                            Portal de Juegos
+                        </p>
+                    </div>
+                </a>
+
+                <!-- Botón Toggle Categorías (Solo visible en teléfono) -->
+                <button 
+                    id="mobileMenuToggle" 
+                    type="button"
+                    aria-label="Mostrar categorías"
+                    class="md:hidden flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zentrix-card border border-zentrix-border text-xs font-semibold text-slate-200 active:scale-95 transition">
+                    <i class="fa-solid fa-sliders text-zentrix-cyan"></i>
+                    <span id="activeCategoryLabel">Categorías</span>
+                    <i id="mobileMenuChevron" class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition-transform duration-200"></i>
+                </button>
+
+                <!-- Buscador en tiempo real -->
+                <div class="relative w-full md:w-auto md:flex-1 md:max-w-sm order-3 md:order-2">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs sm:text-sm"></i>
+                    <input 
+                        type="text" 
+                        id="searchInput" 
+                        placeholder="Buscar juego..." 
+                        class="w-full bg-zentrix-card/90 border border-zentrix-border focus:border-zentrix-cyan focus:ring-2 focus:ring-zentrix-cyan/20 rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm text-white placeholder-slate-400 outline-none transition"
+                    >
+                    <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Menú de Categorías -->
+            <nav id="categoryNav" class="hidden md:flex items-center gap-2 overflow-x-auto no-scrollbar mt-2.5 pt-2.5 border-t border-white/5 pb-0.5">
+                <button data-filter="todos" data-label="Todos" class="cat-btn active shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-zentrix-cyan text-slate-950 shadow-md shadow-zentrix-cyan/30 cursor-pointer">
+                    <i class="fa-solid fa-border-all mr-1.5"></i>Todos
+                </button>
+                <button data-filter="arcade" data-label="Arcade" class="cat-btn shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-zentrix-card text-slate-300 hover:text-white border border-zentrix-border cursor-pointer">
+                    <i class="fa-solid fa-rocket mr-1.5 text-zentrix-cyan"></i>Arcade
+                </button>
+                <button data-filter="accion" data-label="Acción" class="cat-btn shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-zentrix-card text-slate-300 hover:text-white border border-zentrix-border cursor-pointer">
+                    <i class="fa-solid fa-bolt mr-1.5 text-zentrix-pink"></i>Acción
+                </button>
+                <button data-filter="puzzle" data-label="Puzzle" class="cat-btn shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-zentrix-card text-slate-300 hover:text-white border border-zentrix-border cursor-pointer">
+                    <i class="fa-solid fa-puzzle-piece mr-1.5 text-zentrix-purple"></i>Puzzle
+                </button>
+                <button data-filter="retro" data-label="Retro" class="cat-btn shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-zentrix-card text-slate-300 hover:text-white border border-zentrix-border cursor-pointer">
+                    <i class="fa-solid fa-ghost mr-1.5 text-zentrix-green"></i>Retro
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- =====================================================================
+         CUADRÍCULA ESTILO FRIV (TODAS LAS TARJETAS DEL MISMO TAMAÑO)
+    ====================================================================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
+        
+        <div id="gamesGrid" class="friv-grid">
+
+            <!-- ===============================================================
+                 CÓMO AGREGAR UN JUEGO NUEVO:
+                 1. Copia desde <a href="..."> hasta </a>.
+                 2. Cambia href="tu-juego.html" por la ruta a tu archivo HTML.
+                 3. Cambia data-category="..." por: arcade, accion, puzzle o retro.
+                 4. Cambia src="img/tu-icono.png" por la imagen del icono.
+                 5. Cambia el texto dentro de <h3> (el buscador lo detectará solo).
+            ================================================================ -->
+
+            <!-- TARJETA 1 -->
+            <a href="cyber_striker_1984.html" 
+               data-category="arcade" 
+               class="game-tile">
+                
+                <img src="img/1.jpeg" 
+                     alt="Cyber Striker 1984"
+                     onerror="this.src='https://placehold.co/300x300/131322/00f3ff?text=ZENTRIX'">
+
+                <div class="tile-overlay">
+                    <h3 class="game-title font-arcade font-bold text-white mb-1 sm:mb-2">
+                        Cyber Striker 1984
+                    </h3>
+                    <span class="hidden md:block w-full text-center py-1.5 px-2 rounded-xl bg-gradient-to-r from-zentrix-cyan to-zentrix-purple text-slate-950 font-extrabold text-xs uppercase tracking-wider">
+                        <i class="fa-solid fa-play mr-1"></i>Jugar
+                    </span>
+                </div>
+            </a>
+
+            <!-- TARJETA 2 -->
+            <a href="vegas_tycoon_simulador_de_casino.html" 
+               data-category="accion" 
+               class="game-tile">
+                
+                <img src="https://placehold.co/300x300/2a0f2d/ff007f?text=JUEGO+2" 
+                     alt="Vegas Empire 3D"
+                     onerror="this.src='https://placehold.co/300x300/131322/ff007f?text=ZENTRIX'">
+
+                <div class="tile-overlay">
+                    <h3 class="game-title font-arcade font-bold text-white mb-1 sm:mb-2">
+                        Vegas Empire 3D
+                    </h3>
+                    <span class="hidden md:block w-full text-center py-1.5 px-2 rounded-xl bg-gradient-to-r from-zentrix-cyan to-zentrix-purple text-slate-950 font-extrabold text-xs uppercase tracking-wider">
+                        <i class="fa-solid fa-play mr-1"></i>Jugar
+                    </span>
+                </div>
+            </a>
+
+            <!-- TARJETA 3 -->
+            <a href="cyberfunkin_boss_battles.html" 
+               data-category="puzzle" 
+               class="game-tile">
+                
+                <img src="https://placehold.co/300x300/1e133b/b026ff?text=JUEGO+3" 
+                     alt="Cyberfunkin: Boss Battles"
+                     onerror="this.src='https://placehold.co/300x300/131322/b026ff?text=ZENTRIX'">
+
+                <div class="tile-overlay">
+                    <h3 class="game-title font-arcade font-bold text-white mb-1 sm:mb-2">
+                        Mi Juego 3
+                    </h3>
+                    <span class="hidden md:block w-full text-center py-1.5 px-2 rounded-xl bg-gradient-to-r from-zentrix-cyan to-zentrix-purple text-slate-950 font-extrabold text-xs uppercase tracking-wider">
+                        <i class="fa-solid fa-play mr-1"></i>Jugar
+                    </span>
+                </div>
+            </a>
+
+            <!-- TARJETA 4 -->
+            <a href="juegos/mi-juego-4.html" 
+               data-category="retro" 
+               class="game-tile">
+                
+                <img src="https://placehold.co/300x300/0d2b22/00ff88?text=JUEGO+4" 
+                     alt="Mi Juego 4"
+                     onerror="this.src='https://placehold.co/300x300/131322/00ff88?text=ZENTRIX'">
+
+                <div class="tile-overlay">
+                    <h3 class="game-title font-arcade font-bold text-white mb-1 sm:mb-2">
+                        Mi Juego 4
+                    </h3>
+                    <span class="hidden md:block w-full text-center py-1.5 px-2 rounded-xl bg-gradient-to-r from-zentrix-cyan to-zentrix-purple text-slate-950 font-extrabold text-xs uppercase tracking-wider">
+                        <i class="fa-solid fa-play mr-1"></i>Jugar
+                    </span>
+                </div>
+            </a>
+
+            <!-- TARJETA 5 -->
+            <a href="juegos/mi-juego-5.html" 
+               data-category="accion" 
+               class="game-tile">
+                
+                <img src="https://placehold.co/300x300/241138/00ff88?text=JUEGO+5" 
+                     alt="Mi Juego 5"
+                     onerror="this.src='https://placehold.co/300x300/131322/00ff88?text=ZENTRIX'">
+
+                <div class="tile-overlay">
+                    <h3 class="game-title font-arcade font-bold text-white mb-1 sm:mb-2">
+                        Mi Juego 5
+                    </h3>
+                    <span class="hidden md:block w-full text-center py-1.5 px-2 rounded-xl bg-gradient-to-r from-zentrix-cyan to-zentrix-purple text-slate-950 font-extrabold text-xs uppercase tracking-wider">
+                        <i class="fa-solid fa-play mr-1"></i>Jugar
+                    </span>
+                </div>
+            </a>
+
+            <!-- TARJETA 6 -->
+            <a href="juegos/mi-juego-6.html" 
+               data-category="arcade" 
+               class="game-tile">
+                
+                <img src="https://placehold.co/300x300/10223b/00f3ff?text=JUEGO+6" 
+                     alt="Mi Juego 6"
+                     onerror="this.src='https://placehold.co/300x300/131322/00f3ff?text=ZENTRIX'">
+
+                <div class="tile-overlay">
+                    <h3 class="game-title font-arcade font-bold text-white mb-1 sm:mb-2">
+                        Mi Juego 6
+                    </h3>
+                    <span class="hidden md:block w-full text-center py-1.5 px-2 rounded-xl bg-gradient-to-r from-zentrix-cyan to-zentrix-purple text-slate-950 font-extrabold text-xs uppercase tracking-wider">
+                        <i class="fa-solid fa-play mr-1"></i>Jugar
+                    </span>
+                </div>
+            </a>
+
+            <!-- PEGA AQUÍ DEBAJO TUS NUEVAS TARJETAS DE JUEGOS -->
+
+        </div>
+
+        <!-- Mensaje cuando la búsqueda o filtro no encuentra coincidencias -->
+        <div id="emptyMessage" class="hidden text-center py-16 px-4 bg-zentrix-card/50 border border-dashed border-zentrix-border rounded-3xl mt-4">
+            <i class="fa-solid fa-ghost text-4xl text-zentrix-purple mb-3"></i>
+            <h3 class="font-arcade text-lg font-bold text-white mb-1">No se encontraron juegos</h3>
+            <p class="text-slate-400 text-xs sm:text-sm mb-4">Prueba con otro nombre o selecciona otra categoría.</p>
+            <button onclick="resetFilters()" class="px-5 py-2 rounded-xl bg-zentrix-cyan text-slate-950 text-xs font-bold cursor-pointer">
+                Mostrar todos los juegos
+            </button>
+        </div>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-zentrix-border bg-[#07070d] py-4 px-4 text-center text-xs text-slate-500">
+        <p class="font-arcade text-slate-400 tracking-wider">ZENTRIX ARCADE PORTAL</p>
+    </footer>
+
+    <!-- =====================================================================
+         JAVASCRIPT INTELIGENTE PARA BUSCADOR AUTOMÁTICO, FILTROS Y MENÚ MÓVIL
+    ====================================================================== -->
+    <script>
+        let currentCategory = 'todos';
+        let currentSearch = '';
+
+        const gamesGrid = document.getElementById('gamesGrid');
+        const searchInput = document.getElementById('searchInput');
+        const clearSearchBtn = document.getElementById('clearSearchBtn');
+        const categoryButtons = document.querySelectorAll('.cat-btn');
+        const emptyMessage = document.getElementById('emptyMessage');
+        
+        // Elementos del menú móvil
+        const mobileMenuToggle = document.getElementById('mobileMenuToggle');
+        const categoryNav = document.getElementById('categoryNav');
+        const mobileMenuChevron = document.getElementById('mobileMenuChevron');
+        const activeCategoryLabel = document.getElementById('activeCategoryLabel');
+
+        // Normaliza texto (quita tildes/acentos y espacios extra) para búsquedas precisas
+        function normalizeText(text) {
+            return (text || '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        // Abrir / cerrar menú de categorías en teléfono móvil
+        mobileMenuToggle.addEventListener('click', () => {
+            const isHidden = categoryNav.classList.contains('hidden');
+            if (isHidden) {
+                categoryNav.classList.remove('hidden');
+                categoryNav.classList.add('flex');
+                mobileMenuChevron.classList.add('rotate-180');
+            } else {
+                categoryNav.classList.add('hidden');
+                categoryNav.classList.remove('flex');
+                mobileMenuChevron.classList.remove('rotate-180');
+            }
+        });
+
+        // Detecta dinámicamente todas las tarjetas dentro de #gamesGrid y aplica filtros
+        function filterGames() {
+            const tiles = gamesGrid.querySelectorAll('.game-tile');
+            const normalizedSearch = normalizeText(currentSearch);
+            let visibleCount = 0;
+
+            tiles.forEach(tile => {
+                const tileCategory = normalizeText(tile.getAttribute('data-category'));
+                
+                // Lee automáticamente el texto del <h3>, o usa data-title / alt como respaldo
+                const headingEl = tile.querySelector('h3');
+                const imgEl = tile.querySelector('img');
+                const rawTitle = headingEl ? headingEl.textContent : (tile.getAttribute('data-title') || (imgEl ? imgEl.alt : ''));
+                const tileTitle = normalizeText(rawTitle);
+
+                const matchesCategory = currentCategory === 'todos' || tileCategory === currentCategory;
+                const matchesSearch = tileTitle.includes(normalizedSearch);
+
+                if (matchesCategory && matchesSearch) {
+                    tile.style.display = 'block';
+                    visibleCount++;
+                } else {
+                    tile.style.display = 'none';
+                }
+            });
+
+            emptyMessage.classList.toggle('hidden', visibleCount > 0);
+        }
+
+        // Observa automáticamente si agregas o modificas tarjetas en el DOM sin recargar
+        const gridObserver = new MutationObserver(() => {
+            filterGames();
+        });
+        gridObserver.observe(gamesGrid, { childList: true, subtree: true, characterData: true, attributes: true });
+
+        // Evento de búsqueda en tiempo real
+        searchInput.addEventListener('input', (e) => {
+            currentSearch = e.target.value;
+            clearSearchBtn.classList.toggle('hidden', !currentSearch);
+            filterGames();
+        });
+
+        function clearSearch() {
+            currentSearch = '';
+            searchInput.value = '';
+            clearSearchBtn.classList.add('hidden');
+            filterGames();
+        }
+
+        // Eventos para botones de categoría
+        categoryButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                categoryButtons.forEach(b => {
+                    b.classList.remove('active', 'bg-zentrix-cyan', 'text-slate-950', 'shadow-md', 'shadow-zentrix-cyan/30');
+                    b.classList.add('bg-zentrix-card', 'text-slate-300', 'border', 'border-zentrix-border');
+                });
+
+                btn.classList.add('active', 'bg-zentrix-cyan', 'text-slate-950', 'shadow-md', 'shadow-zentrix-cyan/30');
+                btn.classList.remove('bg-zentrix-card', 'text-slate-300', 'border', 'border-zentrix-border');
+
+                currentCategory = normalizeText(btn.getAttribute('data-filter'));
+                activeCategoryLabel.textContent = btn.getAttribute('data-label') || 'Categorías';
+                filterGames();
+            });
+        });
+
+        function resetFilters() {
+            clearSearch();
+            const defaultBtn = document.querySelector('.cat-btn[data-filter="todos"]');
+            if (defaultBtn) defaultBtn.click();
+        }
+    </script>
+</body>
+</html>

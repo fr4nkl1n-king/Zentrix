@@ -1,0 +1,2489 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Vegas Empire 3D: Open World Casino Tycoon</title>
+  <style>
+    :root {
+      --bg-panel: rgba(12, 15, 28, 0.88);
+      --border-neon: rgba(0, 240, 255, 0.42);
+      --gold: #ffd166;
+      --cyan: #00f0ff;
+      --pink: #ff2a85;
+      --green: #06d6a0;
+      --purple: #9b5de5;
+      --danger: #ff4d6d;
+      --safe-top: env(safe-area-inset-top, 10px);
+      --safe-bottom: env(safe-area-inset-bottom, 12px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #060812;
+      color: #fff;
+      touch-action: none;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    /* HUD SUPERIOR */
+    .hud-top {
+      position: fixed;
+      top: calc(var(--safe-top) + 6px);
+      left: 10px;
+      right: 10px;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .stat-pill {
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-neon);
+      border-radius: 14px;
+      padding: 6px 11px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.5), inset 0 0 12px rgba(0, 240, 255, 0.08);
+    }
+
+    .stat-icon { font-size: 16px; }
+    .stat-info { display: flex; flex-direction: column; }
+    .stat-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.6px; color: #94a3b8; }
+    .stat-val { font-size: 14px; font-weight: 800; color: #fff; }
+    .stat-val.money { color: var(--gold); text-shadow: 0 0 8px rgba(255, 209, 102, 0.4); }
+    .stat-val.income { color: var(--green); }
+    .stat-val.prestige { color: var(--cyan); }
+
+    .top-actions {
+      display: flex;
+      gap: 6px;
+      pointer-events: auto;
+      align-items: center;
+    }
+
+    .back-zentrix-btn {
+      background: var(--bg-panel);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid var(--cyan);
+      color: var(--cyan);
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
+      transition: transform 0.12s, background 0.15s, color 0.15s;
+    }
+    .back-zentrix-btn:hover, .back-zentrix-btn:active {
+      transform: scale(0.95);
+      background: var(--cyan);
+      color: #050a14;
+    }
+
+    .icon-btn {
+      background: var(--bg-panel);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-neon);
+      color: #fff;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      font-size: 18px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.15s;
+    }
+    .icon-btn:active { transform: scale(0.92); background: rgba(0, 240, 255, 0.25); }
+
+    /* NOTIFICACIONES FLOTANTES */
+    #toast-container {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 22;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+      width: 90%;
+      max-width: 400px;
+    }
+
+    .toast {
+      background: rgba(12, 16, 30, 0.94);
+      border: 1px solid var(--gold);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      box-shadow: 0 6px 22px rgba(0,0,0,0.6);
+      animation: popIn 0.22s ease-out;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(-10px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* BANNER DE PROXIMIDAD */
+    #context-prompt {
+      position: fixed;
+      bottom: calc(var(--safe-bottom) + 154px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      background: rgba(10, 14, 28, 0.92);
+      border: 1.5px solid var(--cyan);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #fff;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 0 22px rgba(0, 240, 255, 0.35);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    /* JOYSTICK TÁCTIL */
+    #joystick-zone {
+      position: fixed;
+      left: 0;
+      bottom: 0;
+      width: 45%;
+      height: 52%;
+      z-index: 8;
+    }
+
+    #joystick-base {
+      position: fixed;
+      width: 108px;
+      height: 108px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(0, 240, 255, 0.45);
+      display: none;
+      pointer-events: none;
+      z-index: 9;
+      transform: translate(-50%, -50%);
+    }
+
+    #joystick-stick {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #00f0ff, #0077b6);
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.8);
+      transform: translate(-50%, -50%);
+    }
+
+    /* BOTONES DE ACCIÓN RÁPIDA */
+    .action-pad {
+      position: fixed;
+      right: 14px;
+      bottom: calc(var(--safe-bottom) + 78px);
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .act-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.28);
+      background: var(--bg-panel);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.55);
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.2s, box-shadow 0.2s;
+    }
+    .act-btn span {
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+    .act-btn:active { transform: scale(0.9); }
+
+    .act-btn.primary {
+      width: 68px;
+      height: 68px;
+      background: linear-gradient(135deg, #00b4d8, #0077b6);
+      border-color: var(--cyan);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.45);
+    }
+
+    .act-btn.play-btn {
+      background: linear-gradient(135deg, #ff2a85, #9b5de5);
+      border-color: var(--gold);
+      box-shadow: 0 0 18px rgba(255, 42, 133, 0.55);
+    }
+
+    .act-btn.highlight {
+      border-color: var(--gold);
+      box-shadow: 0 0 22px rgba(255, 209, 102, 0.8);
+      animation: pulseBtn 1.1s infinite alternate;
+    }
+
+    @keyframes pulseBtn {
+      from { transform: scale(1); }
+      to { transform: scale(1.07); }
+    }
+
+    /* BARRA INFERIOR */
+    .bottom-dock {
+      position: fixed;
+      left: 10px;
+      right: 10px;
+      bottom: calc(var(--safe-bottom) + 6px);
+      z-index: 14;
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .dock-btn {
+      flex: 1;
+      max-width: 112px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-neon);
+      border-radius: 14px;
+      padding: 8px 4px;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .dock-btn .ico { font-size: 17px; }
+    .dock-btn.active {
+      background: linear-gradient(135deg, rgba(0,240,255,0.28), rgba(255,42,133,0.28));
+      border-color: var(--cyan);
+      box-shadow: 0 0 15px rgba(0, 240, 255, 0.35);
+    }
+
+    /* DRAWER DESLIZABLE */
+    #drawer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 25;
+      background: rgba(11, 14, 26, 0.96);
+      backdrop-filter: blur(16px);
+      border-top: 2px solid var(--cyan);
+      border-radius: 22px 22px 0 0;
+      padding: 14px 14px calc(var(--safe-bottom) + 16px);
+      max-height: 62vh;
+      overflow-y: auto;
+      transform: translateY(105%);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 -10px 35px rgba(0,0,0,0.75);
+    }
+    #drawer.open { transform: translateY(0); }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .drawer-title { font-size: 16px; font-weight: 800; color: var(--cyan); }
+    .close-drawer {
+      background: rgba(255,255,255,0.12);
+      border: none;
+      color: #fff;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      gap: 10px;
+    }
+
+    .item-card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .card-top { display: flex; align-items: center; gap: 8px; }
+    .card-emoji { font-size: 24px; }
+    .card-name { font-size: 13px; font-weight: 700; }
+    .card-desc { font-size: 11px; color: #94a3b8; line-height: 1.3; }
+    .card-btn {
+      margin-top: 4px;
+      width: 100%;
+      padding: 8px;
+      border: none;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      background: linear-gradient(135deg, #ffd166, #f77f00);
+      color: #111;
+    }
+    .card-btn:disabled {
+      background: #2b3040;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+    .card-btn.cyan {
+      background: linear-gradient(135deg, #00f0ff, #0096c7);
+      color: #05101a;
+    }
+    .card-btn.green {
+      background: linear-gradient(135deg, #06d6a0, #048a66);
+      color: #041511;
+    }
+
+    /* BANNER MODO CONSTRUCCIÓN */
+    #build-banner {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      background: rgba(6, 214, 160, 0.94);
+      color: #041511;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 16px rgba(6, 214, 160, 0.45);
+      white-space: nowrap;
+    }
+
+    /* MODAL MINIJUEGO INTERACTIVO */
+    #minigame-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(5, 7, 15, 0.82);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    #minigame-modal.open { display: flex; }
+
+    .mg-box {
+      width: 100%;
+      max-width: 400px;
+      background: linear-gradient(160deg, #15192e, #0c0f1d);
+      border: 2px solid var(--gold);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 0 40px rgba(255, 209, 102, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      text-align: center;
+    }
+
+    .mg-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .mg-title { font-size: 18px; font-weight: 900; color: var(--gold); }
+    .mg-bet-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.06);
+      padding: 8px;
+      border-radius: 12px;
+    }
+    .bet-chip {
+      background: rgba(0, 240, 255, 0.15);
+      border: 1px solid var(--cyan);
+      color: #fff;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .bet-chip.active { background: var(--cyan); color: #05101a; }
+
+    .slot-reels {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      padding: 16px;
+      background: #080a14;
+      border: 2px solid var(--pink);
+      border-radius: 16px;
+      font-size: 42px;
+    }
+    .reel {
+      width: 72px;
+      height: 78px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      box-shadow: inset 0 0 12px rgba(0,0,0,0.8);
+    }
+
+    .mg-action-btn {
+      padding: 12px;
+      border: none;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      background: linear-gradient(135deg, #ffd166, #f77f00);
+      color: #111;
+      box-shadow: 0 4px 16px rgba(247, 127, 0, 0.4);
+    }
+    .mg-action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .mg-action-btn.secondary {
+      background: linear-gradient(135deg, #00f0ff, #0077b6);
+      color: #fff;
+    }
+
+    .mg-result {
+      font-size: 14px;
+      font-weight: 800;
+      min-height: 22px;
+      color: var(--green);
+    }
+
+    .roulette-choices {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .r-btn {
+      padding: 12px 6px;
+      border-radius: 12px;
+      border: 2px solid transparent;
+      font-weight: 800;
+      color: #fff;
+      cursor: pointer;
+    }
+    .r-btn.red { background: #d90429; }
+    .r-btn.black { background: #1e2230; border-color: #475569; }
+    .r-btn.green { background: #06d6a0; color: #051510; }
+    .r-btn.selected { border-color: var(--gold); transform: scale(1.04); }
+
+    @media (max-width: 600px) {
+      .hud-top { flex-wrap: wrap; }
+      .back-zentrix-btn { height: 34px; padding: 0 10px; font-size: 11px; }
+      .icon-btn { width: 34px; height: 34px; font-size: 15px; border-radius: 10px; }
+    }
+
+    @media (min-width: 820px) {
+      #joystick-zone { display: none; }
+      .stat-val { font-size: 16px; }
+      #drawer {
+        left: 50%;
+        transform: translate(-50%, 105%);
+        max-width: 720px;
+      }
+      #drawer.open { transform: translate(-50%, 0); }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="game-canvas"></canvas>
+
+  <!-- HUD SUPERIOR -->
+  <div class="hud-top">
+    <div class="stats-bar">
+      <div class="stat-pill">
+        <span class="stat-icon">💵</span>
+        <div class="stat-info">
+          <span class="stat-label">Capital</span>
+          <span class="stat-val money" id="ui-money">$150</span>
+        </div>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-icon">📈</span>
+        <div class="stat-info">
+          <span class="stat-label">Ritmo Actual</span>
+          <span class="stat-val income" id="ui-income">$0/s</span>
+        </div>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-icon">⭐</span>
+        <div class="stat-info">
+          <span class="stat-label">Prestigio</span>
+          <span class="stat-val prestige" id="ui-prestige">x1.0</span>
+        </div>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-icon">👥</span>
+        <div class="stat-info">
+          <span class="stat-label">Clientes</span>
+          <span class="stat-val" id="ui-clients">0/5</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <!-- Si lo guardas dentro de una subcarpeta (ej. juegos/), usa href="../index.html" -->
+      <a href="index.html" id="btn-back-zentrix" class="back-zentrix-btn" title="Regresar a Zentrix">← ZENTRIX</a>
+      <button class="icon-btn" id="btn-quality" title="Calidad Gráfica">⚡</button>
+      <button class="icon-btn" id="btn-sound" title="Sonido">🔊</button>
+      <button class="icon-btn" id="btn-save" title="Guardar Partida">💾</button>
+    </div>
+  </div>
+
+  <div id="build-banner">
+    <span id="build-banner-text">🏗️ MODO CONSTRUCCIÓN</span>
+    <button onclick="exitBuildMode()" style="border:none;background:#041511;color:#fff;padding:2px 8px;border-radius:10px;font-weight:800;cursor:pointer;">✕</button>
+  </div>
+
+  <div id="toast-container"></div>
+  <div id="context-prompt">⚡ Pulsa Acción para interactuar</div>
+
+  <!-- ZONA JOYSTICK TÁCTIL (MÓVIL) -->
+  <div id="joystick-zone"></div>
+  <div id="joystick-base"><div id="joystick-stick"></div></div>
+
+  <!-- BOTONES DE ACCIÓN RÁPIDA -->
+  <div class="action-pad">
+    <div class="action-row" id="build-controls" style="display:none;">
+      <button class="act-btn" id="btn-rotate" title="Rotar [R]">🔄<span>Rotar</span></button>
+      <button class="act-btn" id="btn-place" style="border-color:#06d6a0;" title="Colocar">✅<span>Poner</span></button>
+    </div>
+    <div class="action-row">
+      <button class="act-btn play-btn" id="btn-play-machine" style="display:none;" title="Probar Máquina [F]">🎲<span>Probar</span></button>
+      <button class="act-btn" id="btn-upgrade-near" style="display:none;" title="Subir Nivel">⬆️<span>Subir Nv</span></button>
+      <button class="act-btn primary" id="btn-action" title="Acción [E / Espacio]">⚡<span>Acción</span></button>
+    </div>
+  </div>
+
+  <!-- BARRA INFERIOR -->
+  <div class="bottom-dock">
+    <button class="dock-btn" data-tab="build"><span class="ico">🎰</span>Máquinas</button>
+    <button class="dock-btn" data-tab="staff"><span class="ico">🤵</span>Personal</button>
+    <button class="dock-btn" data-tab="empire"><span class="ico">🏢</span>Expansión</button>
+    <button class="dock-btn" data-tab="quests"><span class="ico">🎯</span>Misiones</button>
+    <button class="dock-btn" data-tab="prestige"><span class="ico">👑</span>Prestigio</button>
+  </div>
+
+  <!-- DRAWER DESLIZABLE -->
+  <div id="drawer">
+    <div class="drawer-header">
+      <div class="drawer-title" id="drawer-title">Catálogo</div>
+      <button class="close-drawer" id="btn-close-drawer">✕</button>
+    </div>
+    <div class="cards-grid" id="drawer-content"></div>
+  </div>
+
+  <!-- MODAL DE MINIJUEGOS -->
+  <div id="minigame-modal">
+    <div class="mg-box">
+      <div class="mg-header">
+        <div class="mg-title" id="mg-title">🎰 Tragamonedas Neón</div>
+        <button class="close-drawer" id="btn-close-mg">✕</button>
+      </div>
+      <div style="font-size:12px;color:#94a3b8;">Saldo disponible: <strong style="color:#ffd166;" id="mg-balance">$150</strong></div>
+      <div class="mg-bet-row">
+        <span style="font-size:12px;font-weight:700;">Apuesta:</span>
+        <button class="bet-chip active" data-bet="25">$25</button>
+        <button class="bet-chip" data-bet="100">$100</button>
+        <button class="bet-chip" data-bet="500">$500</button>
+        <button class="bet-chip" data-bet="2500">$2.5K</button>
+      </div>
+      <div id="mg-body"></div>
+      <div class="mg-result" id="mg-result">¡Prueba tu suerte en tu propio casino!</div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <script>
+    // =========================================================================
+    // 1. AUDIO PROCEDURAL (WEB AUDIO API)
+    // =========================================================================
+    const AudioSys = {
+      ctx: null,
+      enabled: true,
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      },
+      play(type) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        if (type === 'coin') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(980, now);
+          osc.frequency.exponentialRampToValueAtTime(1520, now + 0.09);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.start(now); osc.stop(now + 0.14);
+        } else if (type === 'build') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.exponentialRampToValueAtTime(540, now + 0.16);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.start(now); osc.stop(now + 0.18);
+        } else if (type === 'upgrade' || type === 'jackpot') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523, now);
+          osc.frequency.setValueAtTime(659, now + 0.08);
+          osc.frequency.setValueAtTime(784, now + 0.16);
+          osc.frequency.setValueAtTime(1046, now + 0.24);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+          osc.start(now); osc.stop(now + 0.36);
+        } else if (type === 'spin') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.linearRampToValueAtTime(180, now + 0.06);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.start(now); osc.stop(now + 0.07);
+        } else if (type === 'repair') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(170, now);
+          osc.frequency.linearRampToValueAtTime(350, now + 0.2);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now); osc.stop(now + 0.22);
+        } else if (type === 'catch') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(190, now + 0.25);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+          osc.start(now); osc.stop(now + 0.26);
+        }
+      }
+    };
+
+    // =========================================================================
+    // 2. CATÁLOGOS AMPLIADOS (14 MÁQUINAS, 6 PERSONAL, 8 MISIONES)
+    // =========================================================================
+    const MACHINE_CATALOG = [
+      { id: 'slot', name: 'Tragamonedas Neón', emoji: '🎰', cost: 120, rate: 8.5, color: 0xff2a85, gameType: 'slots', desc: '1 cliente a la vez. Liquida al terminar su ronda.' },
+      { id: 'craps', name: 'Mesa Dados Craps', emoji: '🎲', cost: 340, rate: 18, color: 0xf77f00, gameType: 'craps', desc: 'Dados rápidos para 1 jugador; paga al concluir.' },
+      { id: 'blackjack', name: 'Mesa Blackjack', emoji: '🃏', cost: 650, rate: 32, color: 0x06d6a0, gameType: 'blackjack', desc: '1 jugador por mesa. Paga al concluir la partida.' },
+      { id: 'bingo', name: 'Pista Bingo Neón', emoji: '🎱', cost: 1150, rate: 52, color: 0x8338ec, gameType: 'slots', desc: 'Bolillas luminosas para 1 jugador; cobra al salir.' },
+      { id: 'baccarat', name: 'Mesa Baccarat Salón', emoji: '🎴', cost: 1600, rate: 72, color: 0x3a86ff, gameType: 'blackjack', desc: 'Apuestas de salón para 1 jugador; cobra al terminar.' },
+      { id: 'f1sim', name: 'Simulador Carreras F1', emoji: '🏎️', cost: 2450, rate: 112, color: 0xff006e, gameType: 'cocktail', desc: 'Cabina de velocidad para 1 piloto; liquida al bajar.' },
+      { id: 'roulette', name: 'Ruleta Europea', emoji: '🎡', cost: 3400, rate: 150, color: 0xff9f1c, gameType: 'roulette', desc: 'Plato giratorio para 1 apostador; liquida al salir.' },
+      { id: 'texaspoker', name: 'Cabina Poker Texas VIP', emoji: '♠️', cost: 5100, rate: 225, color: 0x2ec4b6, gameType: 'blackjack', desc: 'Mesa privada para 1 jugador; cobra al terminar.' },
+      { id: 'bar', name: 'Barra Cócteles VIP', emoji: '🍸', cost: 7200, rate: 310, color: 0x00f0ff, gameType: 'cocktail', desc: 'Deja propina acumulada cuando el cliente termina.' },
+      { id: 'fountain', name: 'Fuente Diamante Strip', emoji: '⛲', cost: 11500, rate: 490, color: 0x48cae4, gameType: 'roulette', desc: 'Atracción acuática neón para 1 visitante.' },
+      { id: 'poker', name: 'Mesa Póker High-Roller', emoji: '💎', cost: 18000, rate: 760, color: 0x9b5de5, gameType: 'blackjack', desc: 'Sala privada para 1 high-roller; cobra al finalizar.' },
+      { id: 'vault', name: 'Cajero Bóveda Diamante', emoji: '🏦', cost: 45000, rate: 1850, color: 0x4cc9f0, gameType: 'slots', desc: 'Gran premio al concluir el uso del cliente.' },
+      { id: 'cosmic', name: 'Cañón Jackpot Cósmico', emoji: '🚀', cost: 82000, rate: 3350, color: 0xff4d6d, gameType: 'craps', desc: 'Máquina espacial para 1 jugador; paga al terminar.' },
+      { id: 'mega', name: 'Ruleta de Oro Mega', emoji: '👑', cost: 120000, rate: 4900, color: 0xffd166, gameType: 'roulette', desc: 'Atracción legendaria; liquida al terminar la sesión.' }
+    ];
+
+    const STAFF_CATALOG = [
+      { id: 'cashier', name: 'Cajero Automático', emoji: '💵', baseCost: 450, mult: 2.15, desc: 'Recoge el 25% de las fichas liquidadas por nivel.' },
+      { id: 'host', name: 'Anfitriona VIP', emoji: '🥂', baseCost: 750, mult: 2.25, desc: 'Atrae clientes más rápido y sube +15% el pago al terminar.' },
+      { id: 'bartender', name: 'Barman VIP', emoji: '🍹', baseCost: 920, mult: 2.28, desc: '+16% extra en cada liquidación al finalizar el cliente.' },
+      { id: 'tech', name: 'Técnico Jefe', emoji: '🔧', baseCost: 1100, mult: 2.3, desc: 'Repara máquinas averiadas en el salón automáticamente.' },
+      { id: 'croupier', name: 'Crupier Experto', emoji: '🤵', baseCost: 1600, mult: 2.4, desc: '+14% de ganancias por sesión completada.' },
+      { id: 'guard', name: 'Guardia de Élite', emoji: '🕶️', baseCost: 2200, mult: 2.45, desc: 'Patrulla el casino y atrapa ladrones al instante.' }
+    ];
+
+    const EXPANSIONS = [
+      { level: 1, name: 'Local Inicial (10x10)', size: 10, cost: 0, maxClients: 5 },
+      { level: 2, name: 'Salón Ampliado (14x14)', size: 14, cost: 2400, maxClients: 10 },
+      { level: 3, name: 'Ala VIP Las Vegas (18x18)', size: 18, cost: 16500, maxClients: 16 },
+      { level: 4, name: 'Mega Resort Strip (24x24)', size: 24, cost: 85000, maxClients: 24 }
+    ];
+
+    const QUEST_CATALOG = [
+      { id: 'q_machines_4', title: 'Piso en Marcha', desc: 'Instala 4 máquinas o mesas en tu casino.', target: 4, reward: 600, type: 'machines' },
+      { id: 'q_machines_8', title: 'Salón Concurrido', desc: 'Instala 8 máquinas o mesas en total.', target: 8, reward: 3500, type: 'machines' },
+      { id: 'q_machines_14', title: 'Coleccionista del Strip', desc: 'Instala 14 máquinas o atracciones en el piso.', target: 14, reward: 14000, type: 'machines' },
+      { id: 'q_plays_5', title: 'Dueño Jugador', desc: 'Prueba tus máquinas en minijuegos 5 veces.', target: 5, reward: 900, type: 'plays' },
+      { id: 'q_plays_15', title: 'Apostador de Élite', desc: 'Juega 15 rondas en minijuegos del casino.', target: 15, reward: 4200, type: 'plays' },
+      { id: 'q_thieves_2', title: 'Mano Dura', desc: 'Atrapa o detén 2 ladrones en tu local.', target: 2, reward: 1500, type: 'thieves' },
+      { id: 'q_exp_2', title: 'Primera Expansión', desc: 'Amplía el casino al Nivel 2 o superior.', target: 2, reward: 2200, type: 'expansion' },
+      { id: 'q_exp_4', title: 'Imperio Resort', desc: 'Alcanza el Nivel 4 de expansión.', target: 4, reward: 25000, type: 'expansion' }
+    ];
+
+    const state = {
+      money: 150,
+      totalEarned: 150,
+      prestigePoints: 0,
+      expansionLevel: 1,
+      speedUpgrade: 1,
+      magnetUpgrade: 1,
+      machines: [],
+      staff: { cashier: 0, host: 0, bartender: 0, tech: 0, croupier: 0, guard: 0 },
+      stats: { plays: 0, thievesCaught: 0 },
+      claimedQuests: [],
+      buildMode: false,
+      selectedMachineType: 'slot',
+      buildRotation: 0,
+      qualityMode: 'auto'
+    };
+
+    function getPrestigeMult() { return 1 + state.prestigePoints * 0.20; }
+    function getCroupierMult() {
+      return (1 + (state.staff.croupier || 0) * 0.14) *
+             (1 + (state.staff.host || 0) * 0.15) *
+             (1 + (state.staff.bartender || 0) * 0.16);
+    }
+
+    function formatMoney(n) {
+      if (n >= 1e9) return '$' + (n / 1e9).toFixed(2) + 'B';
+      if (n >= 1e6) return '$' + (n / 1e6).toFixed(2) + 'M';
+      if (n >= 1e3) return '$' + (n / 1e3).toFixed(1) + 'K';
+      return '$' + Math.floor(n);
+    }
+
+    function showToast(msg) {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.textContent = msg;
+      container.appendChild(el);
+      if (container.children.length > 3) container.firstChild.remove();
+      setTimeout(() => el.remove(), 2600);
+    }
+
+    // =========================================================================
+    // 3. MOTOR 3D THREE.JS (ESTÉTICA LAS VEGAS + 60 FPS)
+    // =========================================================================
+    const canvas = document.getElementById('game-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x070a18);
+    scene.fog = new THREE.FogExp2(0x070a18, 0.013);
+
+    const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.5, 180);
+    const camState = {
+      yaw: 0.72,
+      pitch: 0.68,
+      distance: isMobile ? 17 : 15.5,
+      target: new THREE.Vector3(0, 0, 0)
+    };
+
+    const hemiLight = new THREE.HemisphereLight(0x90e0ef, 0x1b172c, 0.95);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfff1d0, 1.2);
+    dirLight.position.set(16, 28, 18);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = isMobile ? 1024 : 2048;
+    dirLight.shadow.mapSize.height = isMobile ? 1024 : 2048;
+    dirLight.shadow.camera.near = 2;
+    dirLight.shadow.camera.far = 80;
+    const d = 25;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    scene.add(dirLight);
+
+    const SharedGeo = {
+      cyl: new THREE.CylinderGeometry(0.35, 0.35, 1, 12),
+      sphere: new THREE.SphereGeometry(0.32, 12, 10)
+    };
+
+    const SharedMat = {
+      asphalt: new THREE.MeshStandardMaterial({ color: 0x151824, roughness: 0.9 }),
+      casinoFloor: new THREE.MeshStandardMaterial({ color: 0x2b1233, roughness: 0.4, metalness: 0.18 }),
+      feltGreen: new THREE.MeshStandardMaterial({ color: 0x0a6c45, roughness: 0.65 }),
+      feltBlue: new THREE.MeshStandardMaterial({ color: 0x144585, roughness: 0.6 }),
+      gold: new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0x7a5200, roughness: 0.25, metalness: 0.85 }),
+      cyanNeon: new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x00b4d8, emissiveIntensity: 0.95 }),
+      idleScreen: new THREE.MeshStandardMaterial({ color: 0x2b3654, emissive: 0x10182b, emissiveIntensity: 0.35 }),
+      readyScreen: new THREE.MeshStandardMaterial({ color: 0x06d6a0, emissive: 0x06d6a0, emissiveIntensity: 0.85 }),
+      pinkNeon: new THREE.MeshStandardMaterial({ color: 0xff2a85, emissive: 0xd90429, emissiveIntensity: 0.95 }),
+      greenNeon: new THREE.MeshStandardMaterial({ color: 0x06d6a0, emissive: 0x06d6a0, emissiveIntensity: 0.85 }),
+      skin: new THREE.MeshStandardMaterial({ color: 0xf4c095, roughness: 0.6 }),
+      suitBlack: new THREE.MeshStandardMaterial({ color: 0x14161f, roughness: 0.5 }),
+      suitRed: new THREE.MeshStandardMaterial({ color: 0xd90429, roughness: 0.4 }),
+      broken: new THREE.MeshStandardMaterial({ color: 0xff4d6d, emissive: 0xaa0000, emissiveIntensity: 0.95 })
+    };
+
+    // =========================================================================
+    // 4. ENTORNO MUNDO ABIERTO DE LAS VEGAS
+    // =========================================================================
+    const worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+
+    const outerGround = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), SharedMat.asphalt);
+    outerGround.rotation.x = -Math.PI / 2;
+    outerGround.position.y = -0.05;
+    outerGround.receiveShadow = true;
+    worldGroup.add(outerGround);
+
+    const stripRoad = new THREE.Mesh(new THREE.PlaneGeometry(180, 12), new THREE.MeshStandardMaterial({ color: 0x0d0f18, roughness: 0.85 }));
+    stripRoad.rotation.x = -Math.PI / 2;
+    stripRoad.position.set(0, -0.02, 22);
+    worldGroup.add(stripRoad);
+
+    for (let x = -75; x <= 75; x += 6) {
+      const dash = new THREE.Mesh(new THREE.PlaneGeometry(3, 0.35), SharedMat.gold);
+      dash.rotation.x = -Math.PI / 2;
+      dash.position.set(x, -0.01, 22);
+      worldGroup.add(dash);
+    }
+
+    function createPalmTree(x, z) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.32, 4.5, 8),
+        new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.85 })
+      );
+      trunk.position.y = 2.25;
+      trunk.castShadow = true;
+      g.add(trunk);
+
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x06d6a0, emissive: 0x024b36, roughness: 0.5 });
+      for (let i = 0; i < 5; i++) {
+        const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.85, 2.2, 5), leafMat);
+        leaf.position.y = 4.6;
+        leaf.rotation.z = 1.1;
+        leaf.rotation.y = (i * Math.PI * 2) / 5;
+        g.add(leaf);
+      }
+      worldGroup.add(g);
+    }
+
+    [-13, -7, 7, 13, -24, 24].forEach(px => createPalmTree(px, 14.5));
+
+    const stripCars = [];
+    const carColors = [0xff2a85, 0x00f0ff, 0xffd166, 0x9b5de5, 0xffffff];
+    for (let i = 0; i < 6; i++) {
+      const car = new THREE.Group();
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(2.6, 0.85, 1.4),
+        new THREE.MeshStandardMaterial({ color: carColors[i % carColors.length], metalness: 0.6, roughness: 0.3 })
+      );
+      body.position.y = 0.55;
+      car.add(body);
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.6, 1.2), new THREE.MeshStandardMaterial({ color: 0x111827 }));
+      cabin.position.set(-0.1, 1.1, 0);
+      car.add(cabin);
+      const dir = i % 2 === 0 ? 1 : -1;
+      car.position.set((i - 3) * 24, 0, dir === 1 ? 24.5 : 19.5);
+      if (dir === -1) car.rotation.y = Math.PI;
+      worldGroup.add(car);
+      stripCars.push({ mesh: car, dir, speed: 9 + (i % 3) * 2.5 });
+    }
+
+    const decoColors = [0x00f0ff, 0xff2a85, 0xffd166, 0x9b5de5, 0x06d6a0];
+    for (let i = -5; i <= 5; i++) {
+      const h = 9 + Math.abs(i * 3) % 15;
+      const bldg = new THREE.Mesh(
+        new THREE.BoxGeometry(9.5, h, 8),
+        new THREE.MeshStandardMaterial({ color: 0x121626, roughness: 0.45 })
+      );
+      bldg.position.set(i * 13.5, h / 2, 35);
+      worldGroup.add(bldg);
+
+      const neonTrim = new THREE.Mesh(
+        new THREE.BoxGeometry(9.7, 0.45, 8.2),
+        new THREE.MeshStandardMaterial({ color: decoColors[Math.abs(i) % decoColors.length], emissive: decoColors[Math.abs(i) % decoColors.length], emissiveIntensity: 0.9 })
+      );
+      neonTrim.position.set(i * 13.5, h - 0.5, 35);
+      worldGroup.add(neonTrim);
+    }
+
+    function createWorldLandmark(x, z, titleColor, height) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(5, height, 5), new THREE.MeshStandardMaterial({ color: 0x1a1f36 }));
+      base.position.y = height / 2;
+      base.castShadow = true;
+      g.add(base);
+
+      const ring = new THREE.Mesh(new THREE.RingGeometry(2.8, 3.4, 28), new THREE.MeshBasicMaterial({ color: titleColor, side: THREE.DoubleSide }));
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.04;
+      g.add(ring);
+
+      const sign = new THREE.Mesh(new THREE.BoxGeometry(4.5, 1.1, 0.4), new THREE.MeshStandardMaterial({ color: titleColor, emissive: titleColor, emissiveIntensity: 0.85 }));
+      sign.position.set(0, height + 0.9, 0);
+      g.add(sign);
+
+      worldGroup.add(g);
+    }
+    createWorldLandmark(-18, 6, 0x00f0ff, 4.5);
+    createWorldLandmark(18, 6, 0xffd166, 6.5);
+
+    let casinoFloorMesh = null;
+    const casinoBorderGroup = new THREE.Group();
+    scene.add(casinoBorderGroup);
+
+    function rebuildCasinoFloor() {
+      if (casinoFloorMesh) scene.remove(casinoFloorMesh);
+      casinoBorderGroup.clear();
+
+      const exp = EXPANSIONS[state.expansionLevel - 1];
+      const size = exp.size;
+
+      casinoFloorMesh = new THREE.Mesh(new THREE.BoxGeometry(size, 0.2, size), SharedMat.casinoFloor);
+      casinoFloorMesh.position.set(0, 0, 0);
+      casinoFloorMesh.receiveShadow = true;
+      scene.add(casinoFloorMesh);
+
+      const grid = new THREE.GridHelper(size, size / 2, 0xff2a85, 0x3b1d47);
+      grid.position.y = 0.11;
+      casinoBorderGroup.add(grid);
+
+      const half = size / 2;
+      const borders = [
+        { x: 0, z: -half, w: size + 0.4, d: 0.35 },
+        { x: -half, z: 0, w: 0.35, d: size + 0.4 },
+        { x: half, z: 0, w: 0.35, d: size + 0.4 }
+      ];
+      borders.forEach(b => {
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(b.w, 0.65, b.d), SharedMat.pinkNeon);
+        wall.position.set(b.x, 0.32, b.z);
+        casinoBorderGroup.add(wall);
+      });
+
+      const carpet = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.06, 6), SharedMat.suitRed);
+      carpet.position.set(0, 0.08, half + 2.5);
+      casinoBorderGroup.add(carpet);
+
+      const pillarL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.8, 0.45), SharedMat.gold);
+      pillarL.position.set(-2.1, 1.9, half);
+      const pillarR = pillarL.clone();
+      pillarR.position.x = 2.1;
+      const topSign = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.95, 0.5), SharedMat.cyanNeon);
+      topSign.position.set(0, 3.9, half);
+      casinoBorderGroup.add(pillarL, pillarR, topSign);
+    }
+
+    // =========================================================================
+    // 5. PERSONAJE DEL DUEÑO
+    // =========================================================================
+    function createCharacterMesh(suitMat, hairColor = 0x222222, isBoss = false) {
+      const group = new THREE.Group();
+      const body = new THREE.Mesh(SharedGeo.cyl, suitMat);
+      body.scale.set(1, 1.15, 1);
+      body.position.y = 0.75;
+      body.castShadow = true;
+      group.add(body);
+
+      const head = new THREE.Mesh(SharedGeo.sphere, SharedMat.skin);
+      head.position.y = 1.62;
+      head.castShadow = true;
+      group.add(head);
+
+      const hair = new THREE.Mesh(SharedGeo.sphere, new THREE.MeshStandardMaterial({ color: hairColor }));
+      hair.scale.set(1.04, 0.65, 1.04);
+      hair.position.y = 1.74;
+      group.add(hair);
+
+      if (isBoss) {
+        const hat = new THREE.Mesh(SharedGeo.cyl, SharedMat.gold);
+        hat.scale.set(0.85, 0.25, 0.85);
+        hat.position.y = 1.95;
+        group.add(hat);
+      }
+      return group;
+    }
+
+    const player = {
+      mesh: createCharacterMesh(SharedMat.suitRed, 0x1a1a1a, true),
+      pos: new THREE.Vector3(0, 0, 3),
+      baseSpeed: 7.4
+    };
+    scene.add(player.mesh);
+
+    // =========================================================================
+    // 6. MODELOS 3D DE MÁQUINAS Y ATRACCIONES
+    // =========================================================================
+    const machineMeshes = new Map();
+
+    const previewMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(1.6, 1.7, 1.6),
+      new THREE.MeshBasicMaterial({ color: 0x06d6a0, transparent: true, opacity: 0.55 })
+    );
+    previewMesh.visible = false;
+    scene.add(previewMesh);
+
+    function createMachine3D(mData) {
+      const cat = MACHINE_CATALOG.find(c => c.id === mData.type) || MACHINE_CATALOG[0];
+      const g = new THREE.Group();
+      g.position.set(mData.x, 0.1, mData.z);
+      g.rotation.y = mData.rot || 0;
+
+      const bodyMat = new THREE.MeshStandardMaterial({
+        color: mData.level >= 5 ? 0xffd166 : cat.color,
+        roughness: 0.35,
+        metalness: mData.level >= 5 ? 0.75 : 0.25
+      });
+
+      if (['blackjack', 'poker', 'baccarat', 'craps', 'texaspoker'].includes(mData.type)) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 0.85, 12), SharedMat.suitBlack);
+        leg.position.y = 0.42;
+        g.add(leg);
+        const felt = mData.type === 'baccarat' ? SharedMat.feltBlue : (['poker', 'texaspoker'].includes(mData.type) ? bodyMat : SharedMat.feltGreen);
+        const top = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.22, 1.3), felt);
+        top.position.y = 0.92;
+        top.castShadow = true;
+        g.add(top);
+        const rim = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.16, 1.4), SharedMat.gold);
+        rim.position.y = 0.86;
+        g.add(rim);
+      } else if (['roulette', 'mega', 'bingo', 'fountain'].includes(mData.type)) {
+        const base = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.85, 1.7), bodyMat);
+        base.position.y = 0.42;
+        base.castShadow = true;
+        g.add(base);
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.2, 16), SharedMat.gold);
+        wheel.position.y = 0.95;
+        wheel.name = 'spinner';
+        g.add(wheel);
+      } else if (['bar', 'f1sim'].includes(mData.type)) {
+        const counter = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.05, 1.05), bodyMat);
+        counter.position.y = 0.52;
+        counter.castShadow = true;
+        g.add(counter);
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.16, 1.1), SharedMat.cyanNeon);
+        strip.position.y = 1.06;
+        g.add(strip);
+      } else {
+        const base = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.68, 1.3), bodyMat);
+        base.position.y = 0.84;
+        base.castShadow = true;
+        g.add(base);
+        const lever = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.72, 8), SharedMat.gold);
+        lever.position.set(0.78, 1.08, 0.1);
+        lever.rotation.x = 0.35;
+        g.add(lever);
+      }
+
+      const statusScreen = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.45, 0.12), SharedMat.idleScreen);
+      statusScreen.position.set(0, 1.24, 0.65);
+      statusScreen.name = 'screen';
+      g.add(statusScreen);
+
+      const cashPile = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.22, 0.5), SharedMat.greenNeon);
+      cashPile.position.set(0, 0.12, 1.08);
+      cashPile.visible = false;
+      cashPile.name = 'cashPile';
+      g.add(cashPile);
+
+      scene.add(g);
+      machineMeshes.set(mData.uid, g);
+    }
+
+    function syncAllMachines3D() {
+      for (const m of state.machines) {
+        if (!machineMeshes.has(m.uid)) createMachine3D(m);
+      }
+    }
+
+    // =========================================================================
+    // 7. CLIENTES (1 POR MÁQUINA, PAGO AL TERMINAR), PERSONAL Y LADRONES
+    // =========================================================================
+    const clients = [];
+    const staffNPCs = [];
+    const thieves = [];
+    let thiefTimer = 36;
+
+    function isMachineAssignedOrOccupied(machineUid) {
+      return clients.some(c => c.state !== 'leaving' && c.targetMachine && c.targetMachine.uid === machineUid);
+    }
+
+    function findFreeMachine() {
+      const freeMachines = state.machines.filter(m => !m.broken && !isMachineAssignedOrOccupied(m.uid));
+      if (freeMachines.length === 0) return null;
+      return freeMachines[Math.floor(Math.random() * freeMachines.length)];
+    }
+
+    function spawnClient() {
+      const exp = EXPANSIONS[state.expansionLevel - 1];
+      if (clients.length >= exp.maxClients || state.machines.length === 0) return;
+
+      const targetMachine = findFreeMachine();
+      if (!targetMachine) return;
+
+      const colors = [0x3a86ff, 0x8338ec, 0xff006e, 0xfb5607, 0x2ec4b6];
+      const mat = new THREE.MeshStandardMaterial({ color: colors[Math.floor(Math.random() * colors.length)] });
+      const mesh = createCharacterMesh(mat, 0x3d2c2e, false);
+      mesh.position.set((Math.random() - 0.5) * 3, 0, exp.size / 2 + 6);
+      scene.add(mesh);
+
+      const playDuration = 5.5 + Math.random() * 4.5;
+      clients.push({
+        mesh,
+        state: 'entering',
+        targetMachine,
+        playDuration,
+        timer: playDuration,
+        settled: false
+      });
+    }
+
+    function settleClientSession(client) {
+      if (client.settled || !client.targetMachine) return;
+      client.settled = true;
+      const m = client.targetMachine;
+      const cat = MACHINE_CATALOG.find(item => item.id === m.type) || MACHINE_CATALOG[0];
+      const sessionPayout = cat.rate * client.playDuration * (1 + (m.level - 1) * 0.42) * getCroupierMult() * getPrestigeMult();
+      m.storedCash += sessionPayout;
+    }
+
+    function syncStaffNPCs() {
+      const s = state.staff;
+      const totalNeeded = (s.cashier || 0) + (s.host || 0) + (s.bartender || 0) + (s.tech || 0) + (s.croupier || 0) + (s.guard || 0);
+      while (staffNPCs.length < Math.min(totalNeeded, 14)) {
+        const mesh = createCharacterMesh(SharedMat.suitBlack, 0x111111, false);
+        mesh.position.set((Math.random() - 0.5) * 4, 0, 0);
+        scene.add(mesh);
+        staffNPCs.push({ mesh, targetPos: new THREE.Vector3(0, 0, 0), wait: 0 });
+      }
+    }
+
+    function spawnThief() {
+      const exp = EXPANSIONS[state.expansionLevel - 1];
+      const mesh = createCharacterMesh(new THREE.MeshStandardMaterial({ color: 0x111111 }), 0x000000, false);
+      mesh.position.set((Math.random() - 0.5) * 3, 0, exp.size / 2 + 5);
+      scene.add(mesh);
+      thieves.push({ mesh, timer: 15 });
+      showToast('🚨 ¡Un ladrón entró al casino! ¡Acércate y atrápalo!');
+    }
+
+    // =========================================================================
+    // 8. CONTROLES HÍBRIDOS (PUNTERO EN PC + TÁCTIL EN MÓVIL)
+    // =========================================================================
+    const keys = {};
+    const joyInput = { active: false, x: 0, y: 0, id: null, startX: 0, startY: 0 };
+    const camTouch = { active: false, id: null, lastX: 0, lastY: 0, pinchDist: 0 };
+
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.1);
+    const pointerWorldPos = new THREE.Vector3();
+    let hasPointerHover = false;
+
+    window.addEventListener('keydown', e => {
+      if (document.getElementById('minigame-modal').classList.contains('open')) {
+        if (e.key === 'Escape') closeMinigame();
+        return;
+      }
+      keys[e.key.toLowerCase()] = true;
+      if (e.key.toLowerCase() === 'r' && state.buildMode) rotatePreview();
+      if (e.key.toLowerCase() === 'e' || e.key === ' ') triggerContextAction();
+      if (e.key.toLowerCase() === 'f' && nearestMachine) openMinigame(nearestMachine);
+      if (e.key.toLowerCase() === 'b') toggleDrawer('build');
+      if (e.key === 'Escape' && state.buildMode) exitBuildMode();
+    });
+    window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+    const joyZone = document.getElementById('joystick-zone');
+    const joyBase = document.getElementById('joystick-base');
+    const joyStick = document.getElementById('joystick-stick');
+
+    joyZone.addEventListener('touchstart', e => {
+      e.preventDefault();
+      AudioSys.init();
+      const t = e.changedTouches[0];
+      joyInput.active = true;
+      joyInput.id = t.identifier;
+      joyInput.startX = t.clientX;
+      joyInput.startY = t.clientY;
+      joyBase.style.display = 'block';
+      joyBase.style.left = t.clientX + 'px';
+      joyBase.style.top = t.clientY + 'px';
+      joyStick.style.transform = 'translate(-50%, -50%)';
+    }, { passive: false });
+
+    joyZone.addEventListener('touchmove', e => {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyInput.id) {
+          const maxR = 42;
+          let dx = t.clientX - joyInput.startX;
+          let dy = t.clientY - joyInput.startY;
+          const dist = Math.hypot(dx, dy);
+          if (dist > maxR) {
+            dx = (dx / dist) * maxR;
+            dy = (dy / dist) * maxR;
+          }
+          joyStick.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+          joyInput.x = dx / maxR;
+          joyInput.y = dy / maxR;
+        }
+      }
+    }, { passive: false });
+
+    const endJoystick = e => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyInput.id) {
+          joyInput.active = false;
+          joyInput.x = 0;
+          joyInput.y = 0;
+          joyBase.style.display = 'none';
+        }
+      }
+    };
+    joyZone.addEventListener('touchend', endJoystick);
+    joyZone.addEventListener('touchcancel', endJoystick);
+
+    canvas.addEventListener('touchstart', e => {
+      AudioSys.init();
+      if (e.touches.length === 2) {
+        camTouch.pinchDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+      } else if (e.touches.length === 1) {
+        const t = e.touches[0];
+        camTouch.active = true;
+        camTouch.id = t.identifier;
+        camTouch.lastX = t.clientX;
+        camTouch.lastY = t.clientY;
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', e => {
+      if (e.touches.length === 2) {
+        const newDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        const delta = camTouch.pinchDist - newDist;
+        camState.distance = Math.max(8, Math.min(34, camState.distance + delta * 0.04));
+        camTouch.pinchDist = newDist;
+      } else if (e.touches.length === 1 && camTouch.active) {
+        const t = e.touches[0];
+        const dx = t.clientX - camTouch.lastX;
+        const dy = t.clientY - camTouch.lastY;
+        camState.yaw -= dx * 0.007;
+        camState.pitch = Math.max(0.32, Math.min(1.25, camState.pitch + dy * 0.006));
+        camTouch.lastX = t.clientX;
+        camTouch.lastY = t.clientY;
+      }
+    }, { passive: true });
+    canvas.addEventListener('touchend', () => { camTouch.active = false; });
+
+    let rightDrag = false, prevMX = 0, prevMY = 0;
+
+    canvas.addEventListener('mousemove', e => {
+      pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+      if (raycaster.ray.intersectPlane(groundPlane, pointerWorldPos)) {
+        hasPointerHover = true;
+      }
+
+      if (rightDrag) {
+        camState.yaw -= (e.clientX - prevMX) * 0.006;
+        camState.pitch = Math.max(0.32, Math.min(1.25, camState.pitch + (e.clientY - prevMY) * 0.005));
+        prevMX = e.clientX;
+        prevMY = e.clientY;
+      }
+    });
+
+    canvas.addEventListener('mousedown', e => {
+      AudioSys.init();
+      if (e.button === 2) {
+        rightDrag = true;
+        prevMX = e.clientX;
+        prevMY = e.clientY;
+      } else if (e.button === 0) {
+        if (state.buildMode) {
+          placeCurrentMachine();
+        } else {
+          pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+          pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+          raycaster.setFromCamera(pointerNDC, camera);
+          if (raycaster.ray.intersectPlane(groundPlane, pointerWorldPos)) {
+            for (const m of state.machines) {
+              if (Math.hypot(m.x - pointerWorldPos.x, m.z - pointerWorldPos.z) < 1.35) {
+                openMinigame(m);
+                return;
+              }
+            }
+          }
+        }
+      }
+    });
+
+    window.addEventListener('mouseup', () => { rightDrag = false; });
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+    canvas.addEventListener('wheel', e => {
+      camState.distance = Math.max(8, Math.min(34, camState.distance + e.deltaY * 0.01));
+    }, { passive: true });
+
+    // =========================================================================
+    // 9. CONSTRUCCIÓN, MEJORAS E INTERACCIÓN
+    // =========================================================================
+    let nearestMachine = null;
+    let nearestZone = null;
+
+    function getSnappedBuildPos() {
+      if (!isMobile && hasPointerHover) {
+        return {
+          x: Math.round(pointerWorldPos.x / 2) * 2,
+          z: Math.round(pointerWorldPos.z / 2) * 2
+        };
+      }
+      const forward = new THREE.Vector3(-Math.sin(player.mesh.rotation.y), 0, -Math.cos(player.mesh.rotation.y));
+      const rawX = player.pos.x + forward.x * 2.2;
+      const rawZ = player.pos.z + forward.z * 2.2;
+      return {
+        x: Math.round(rawX / 2) * 2,
+        z: Math.round(rawZ / 2) * 2
+      };
+    }
+
+    function canPlaceAt(x, z) {
+      const exp = EXPANSIONS[state.expansionLevel - 1];
+      const limit = exp.size / 2 - 1.2;
+      if (Math.abs(x) > limit || Math.abs(z) > limit) return false;
+      for (const m of state.machines) {
+        if (Math.hypot(m.x - x, m.z - z) < 1.7) return false;
+      }
+      return true;
+    }
+
+    function enterBuildMode(machineId) {
+      state.buildMode = true;
+      state.selectedMachineType = machineId;
+      closeDrawer();
+      const cat = MACHINE_CATALOG.find(c => c.id === machineId);
+      document.getElementById('build-banner').style.display = 'flex';
+      document.getElementById('build-banner-text').textContent = `🏗️ ${cat.name} (${formatMoney(cat.cost)}) — Clic para colocar`;
+      document.getElementById('build-controls').style.display = 'flex';
+      previewMesh.visible = true;
+    }
+
+    function exitBuildMode() {
+      state.buildMode = false;
+      document.getElementById('build-banner').style.display = 'none';
+      document.getElementById('build-controls').style.display = 'none';
+      previewMesh.visible = false;
+    }
+
+    function rotatePreview() {
+      state.buildRotation = (state.buildRotation + Math.PI / 2) % (Math.PI * 2);
+      previewMesh.rotation.y = state.buildRotation;
+    }
+
+    function placeCurrentMachine() {
+      const cat = MACHINE_CATALOG.find(c => c.id === state.selectedMachineType);
+      if (!cat) return;
+      if (state.money < cat.cost) {
+        showToast('❌ No tienes suficiente dinero');
+        return;
+      }
+      const pos = getSnappedBuildPos();
+      if (!canPlaceAt(pos.x, pos.z)) {
+        showToast('⚠️ Espacio ocupado o fuera de tu terreno');
+        return;
+      }
+      state.money -= cat.cost;
+      const newM = {
+        uid: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        type: cat.id,
+        x: pos.x,
+        z: pos.z,
+        rot: state.buildRotation,
+        level: 1,
+        storedCash: 0,
+        broken: false
+      };
+      state.machines.push(newM);
+      createMachine3D(newM);
+      AudioSys.play('build');
+      showToast(`✅ ¡${cat.name} instalada!`);
+      if (state.money < cat.cost) exitBuildMode();
+    }
+
+    function getUpgradeCost(m) {
+      const cat = MACHINE_CATALOG.find(c => c.id === m.type);
+      return Math.floor(cat.cost * 0.85 * Math.pow(1.62, m.level - 1));
+    }
+
+    function upgradeNearestMachine() {
+      if (!nearestMachine) return;
+      const cost = getUpgradeCost(nearestMachine);
+      if (state.money < cost) {
+        showToast(`❌ Necesitas ${formatMoney(cost)} para subir de nivel`);
+        return;
+      }
+      state.money -= cost;
+      nearestMachine.level++;
+      AudioSys.play('upgrade');
+      showToast(`⬆️ ¡Subió a Nivel ${nearestMachine.level}!`);
+
+      if (nearestMachine.level === 5) {
+        const mesh = machineMeshes.get(nearestMachine.uid);
+        if (mesh) mesh.children[0].material = SharedMat.gold;
+      }
+    }
+
+    function triggerContextAction() {
+      AudioSys.init();
+      if (state.buildMode) {
+        placeCurrentMachine();
+        return;
+      }
+      for (let i = thieves.length - 1; i >= 0; i--) {
+        if (thieves[i].mesh.position.distanceTo(player.pos) < 3.2) {
+          scene.remove(thieves[i].mesh);
+          thieves.splice(i, 1);
+          state.stats.thievesCaught++;
+          const reward = 180 * state.expansionLevel;
+          state.money += reward;
+          state.totalEarned += reward;
+          AudioSys.play('catch');
+          showToast(`🚔 ¡Ladrón atrapado! Recompensa +${formatMoney(reward)}`);
+          return;
+        }
+      }
+      if (nearestMachine) {
+        if (nearestMachine.broken) {
+          nearestMachine.broken = false;
+          AudioSys.play('repair');
+          showToast('🔧 ¡Máquina reparada y operando!');
+          return;
+        }
+        if (nearestMachine.storedCash > 0) {
+          const bonus = nearestMachine.storedCash * 1.18;
+          state.money += bonus;
+          state.totalEarned += bonus;
+          nearestMachine.storedCash = 0;
+          AudioSys.play('coin');
+          showToast(`💰 ¡Cobro manual +18%: +${formatMoney(bonus)}!`);
+          return;
+        }
+        upgradeNearestMachine();
+        return;
+      }
+      if (nearestZone === 'shop') toggleDrawer('empire');
+      else if (nearestZone === 'prestige') toggleDrawer('prestige');
+    }
+
+    document.getElementById('btn-rotate').addEventListener('click', rotatePreview);
+    document.getElementById('btn-place').addEventListener('click', placeCurrentMachine);
+    document.getElementById('btn-action').addEventListener('click', triggerContextAction);
+    document.getElementById('btn-upgrade-near').addEventListener('click', upgradeNearestMachine);
+    document.getElementById('btn-play-machine').addEventListener('click', () => {
+      if (nearestMachine) openMinigame(nearestMachine);
+    });
+
+    // =========================================================================
+    // 10. MINIJUEGOS INTERACTIVOS (SLOTS, CRAPS, BLACKJACK, RULETA, CÓCTELES)
+    // =========================================================================
+    let currentBet = 25;
+    let activeMinigameMachine = null;
+
+    document.querySelectorAll('.bet-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.bet-chip').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentBet = Number(btn.dataset.bet);
+      });
+    });
+
+    function updateMgBalance() {
+      document.getElementById('mg-balance').textContent = formatMoney(state.money);
+    }
+
+    function openMinigame(machine) {
+      AudioSys.init();
+      activeMinigameMachine = machine;
+      state.stats.plays++;
+      const cat = MACHINE_CATALOG.find(c => c.id === machine.type) || MACHINE_CATALOG[0];
+      document.getElementById('mg-title').textContent = `${cat.emoji} ${cat.name} (Nv.${machine.level})`;
+      document.getElementById('mg-result').textContent = '¡Elige tu apuesta y prueba suerte!';
+      document.getElementById('mg-result').style.color = '#06d6a0';
+      updateMgBalance();
+
+      const body = document.getElementById('mg-body');
+      body.innerHTML = '';
+
+      if (cat.gameType === 'slots') {
+        body.innerHTML = `
+          <div class="slot-reels">
+            <div class="reel" id="reel-0">7️⃣</div>
+            <div class="reel" id="reel-1">💎</div>
+            <div class="reel" id="reel-2">🍒</div>
+          </div>
+          <button class="mg-action-btn" id="btn-spin-slots" style="margin-top:12px;width:100%;">🎰 GIRAR RODILLOS</button>
+        `;
+        document.getElementById('btn-spin-slots').onclick = playSlots;
+      } else if (cat.gameType === 'craps') {
+        let dicePick = 'lucky7';
+        body.innerHTML = `
+          <div class="slot-reels">
+            <div class="reel" id="dice-0">🎲</div>
+            <div class="reel" id="dice-1">🎲</div>
+          </div>
+          <div class="roulette-choices">
+            <button class="r-btn red selected" data-dpick="lucky7">🔥 7 u 11 (x4)</button>
+            <button class="r-btn black" data-dpick="doubles">🎯 Dobles (x6)</button>
+            <button class="r-btn green" data-dpick="any">✨ Suma 8+ (x2.2)</button>
+          </div>
+          <button class="mg-action-btn" id="btn-roll-craps" style="margin-top:12px;width:100%;">🎲 LANZAR DADOS</button>
+        `;
+        body.querySelectorAll('[data-dpick]').forEach(b => {
+          b.onclick = () => {
+            body.querySelectorAll('[data-dpick]').forEach(x => x.classList.remove('selected'));
+            b.classList.add('selected');
+            dicePick = b.dataset.dpick;
+          };
+        });
+        document.getElementById('btn-roll-craps').onclick = () => playCraps(dicePick);
+      } else if (cat.gameType === 'blackjack') {
+        body.innerHTML = `
+          <div style="background:#080a14;padding:12px;border-radius:14px;border:1px solid #06d6a0;">
+            <div style="font-size:12px;color:#94a3b8;">Banca: <strong id="bj-dealer" style="color:#fff;">?</strong></div>
+            <div style="font-size:22px;font-weight:900;margin:8px 0;color:#ffd166;" id="bj-player">Tus Cartas: —</div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px;">
+            <button class="mg-action-btn" id="btn-bj-deal" style="flex:1;">🃏 Repartir</button>
+            <button class="mg-action-btn secondary" id="btn-bj-hit" style="flex:1;" disabled>➕ Pedir</button>
+            <button class="mg-action-btn secondary" id="btn-bj-stand" style="flex:1;" disabled>✋ Plantarse</button>
+          </div>
+        `;
+        setupBlackjack();
+      } else if (cat.gameType === 'roulette') {
+        let pick = 'red';
+        body.innerHTML = `
+          <div style="font-size:38px;margin:6px 0;" id="roulette-wheel">🎡</div>
+          <div class="roulette-choices">
+            <button class="r-btn red selected" data-pick="red">🔴 Rojo (x2)</button>
+            <button class="r-btn black" data-pick="black">⚫ Negro (x2)</button>
+            <button class="r-btn green" data-pick="green">🟢 Cero (x14)</button>
+          </div>
+          <button class="mg-action-btn" id="btn-spin-roulette" style="margin-top:12px;width:100%;">🎡 LANZAR BOLA</button>
+        `;
+        body.querySelectorAll('.r-btn').forEach(b => {
+          b.onclick = () => {
+            body.querySelectorAll('.r-btn').forEach(x => x.classList.remove('selected'));
+            b.classList.add('selected');
+            pick = b.dataset.pick;
+          };
+        });
+        document.getElementById('btn-spin-roulette').onclick = () => playRoulette(pick);
+      } else {
+        body.innerHTML = `
+          <div style="font-size:38px;margin:4px 0;">🍸</div>
+          <div style="width:100%;height:24px;background:#080a14;border-radius:12px;border:1px solid #00f0ff;position:relative;overflow:hidden;">
+            <div style="position:absolute;left:40%;width:20%;height:100%;background:rgba(6,214,160,0.45);"></div>
+            <div id="cocktail-bar" style="position:absolute;left:0%;width:8%;height:100%;background:#ffd166;"></div>
+          </div>
+          <button class="mg-action-btn" id="btn-mix-drink" style="margin-top:12px;width:100%;">✨ SERVIR EN ZONA VERDE (x3)</button>
+        `;
+        setupCocktailGame();
+      }
+
+      document.getElementById('minigame-modal').classList.add('open');
+    }
+
+    function closeMinigame() {
+      document.getElementById('minigame-modal').classList.remove('open');
+      activeMinigameMachine = null;
+    }
+    document.getElementById('btn-close-mg').addEventListener('click', closeMinigame);
+
+    function playCraps(pick) {
+      if (state.money < currentBet) {
+        document.getElementById('mg-result').textContent = '❌ Saldo insuficiente para esa apuesta';
+        document.getElementById('mg-result').style.color = '#ff4d6d';
+        return;
+      }
+      state.money -= currentBet;
+      updateMgBalance();
+      AudioSys.play('spin');
+      const d1 = Math.floor(Math.random() * 6) + 1;
+      const d2 = Math.floor(Math.random() * 6) + 1;
+      const faces = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+      document.getElementById('dice-0').textContent = faces[d1 - 1];
+      document.getElementById('dice-1').textContent = faces[d2 - 1];
+      const sum = d1 + d2;
+      const resEl = document.getElementById('mg-result');
+
+      let winMult = 0;
+      if (pick === 'lucky7' && (sum === 7 || sum === 11)) winMult = 4;
+      else if (pick === 'doubles' && d1 === d2) winMult = 6;
+      else if (pick === 'any' && sum >= 8) winMult = 2.2;
+
+      if (winMult > 0) {
+        const win = Math.floor(currentBet * winMult);
+        state.money += win;
+        state.totalEarned += win;
+        AudioSys.play('jackpot');
+        resEl.textContent = `🎲 Dados ${d1}+${d2}=${sum} — ¡Ganaste +${formatMoney(win)}!`;
+        resEl.style.color = '#ffd166';
+      } else {
+        resEl.textContent = `Dados ${d1}+${d2}=${sum}. ¡Tira de nuevo!`;
+        resEl.style.color = '#94a3b8';
+      }
+      updateMgBalance();
+    }
+
+    function playSlots() {
+      if (state.money < currentBet) {
+        document.getElementById('mg-result').textContent = '❌ Saldo insuficiente para esa apuesta';
+        document.getElementById('mg-result').style.color = '#ff4d6d';
+        return;
+      }
+      state.money -= currentBet;
+      updateMgBalance();
+      const symbols = ['🍒', '🍋', '🔔', '💎', '7️⃣', '🍀'];
+      const btn = document.getElementById('btn-spin-slots');
+      btn.disabled = true;
+
+      let ticks = 0;
+      const iv = setInterval(() => {
+        ticks++;
+        AudioSys.play('spin');
+        const r0 = symbols[Math.floor(Math.random() * symbols.length)];
+        const r1 = symbols[Math.floor(Math.random() * symbols.length)];
+        const r2 = symbols[Math.floor(Math.random() * symbols.length)];
+        document.getElementById('reel-0').textContent = r0;
+        document.getElementById('reel-1').textContent = r1;
+        document.getElementById('reel-2').textContent = r2;
+
+        if (ticks >= 12) {
+          clearInterval(iv);
+          btn.disabled = false;
+          const resEl = document.getElementById('mg-result');
+          if (r0 === r1 && r1 === r2) {
+            const mult = r0 === '7️⃣' ? 15 : 8;
+            const win = currentBet * mult;
+            state.money += win;
+            state.totalEarned += win;
+            AudioSys.play('jackpot');
+            resEl.textContent = `🎉 ¡JACKPOT x${mult}! Ganaste +${formatMoney(win)}`;
+            resEl.style.color = '#ffd166';
+          } else if (r0 === r1 || r1 === r2 || r0 === r2) {
+            const win = Math.floor(currentBet * 2.1);
+            state.money += win;
+            state.totalEarned += win;
+            AudioSys.play('coin');
+            resEl.textContent = `✨ ¡Par ganador! +${formatMoney(win)}`;
+            resEl.style.color = '#06d6a0';
+          } else {
+            resEl.textContent = 'Sin premio esta vez. ¡Intenta de nuevo!';
+            resEl.style.color = '#94a3b8';
+          }
+          updateMgBalance();
+        }
+      }, 70);
+    }
+
+    function setupBlackjack() {
+      let pSum = 0, dSum = 0, inRound = false;
+      const draw = () => Math.min(10, Math.floor(Math.random() * 13) + 1);
+      const pEl = document.getElementById('bj-player');
+      const dEl = document.getElementById('bj-dealer');
+      const resEl = document.getElementById('mg-result');
+      const bDeal = document.getElementById('btn-bj-deal');
+      const bHit = document.getElementById('btn-bj-hit');
+      const bStand = document.getElementById('btn-bj-stand');
+
+      bDeal.onclick = () => {
+        if (state.money < currentBet) {
+          resEl.textContent = '❌ Saldo insuficiente';
+          resEl.style.color = '#ff4d6d';
+          return;
+        }
+        state.money -= currentBet;
+        updateMgBalance();
+        pSum = draw() + draw();
+        dSum = draw();
+        inRound = true;
+        pEl.textContent = `Tus Cartas: ${pSum}`;
+        dEl.textContent = `${dSum} + ?`;
+        resEl.textContent = '¿Pides carta o te plantas?';
+        resEl.style.color = '#00f0ff';
+        bDeal.disabled = true;
+        bHit.disabled = false;
+        bStand.disabled = false;
+      };
+
+      bHit.onclick = () => {
+        if (!inRound) return;
+        pSum += draw();
+        AudioSys.play('spin');
+        pEl.textContent = `Tus Cartas: ${pSum}`;
+        if (pSum > 21) {
+          inRound = false;
+          bDeal.disabled = false; bHit.disabled = true; bStand.disabled = true;
+          resEl.textContent = `💥 Te pasaste (${pSum}). Gana la banca.`;
+          resEl.style.color = '#ff4d6d';
+        }
+      };
+
+      bStand.onclick = () => {
+        if (!inRound) return;
+        inRound = false;
+        while (dSum < 17) dSum += draw();
+        dEl.textContent = `${dSum}`;
+        bDeal.disabled = false; bHit.disabled = true; bStand.disabled = true;
+        if (dSum > 21 || pSum > dSum) {
+          const win = currentBet * 2;
+          state.money += win;
+          state.totalEarned += win;
+          AudioSys.play('jackpot');
+          resEl.textContent = `🏆 ¡Ganaste ${pSum} vs ${dSum}! +${formatMoney(win)}`;
+          resEl.style.color = '#06d6a0';
+        } else if (pSum === dSum) {
+          state.money += currentBet;
+          resEl.textContent = `🤝 Empate (${pSum}). Recuperas apuesta.`;
+          resEl.style.color = '#ffd166';
+        } else {
+          resEl.textContent = `❌ La banca gana (${dSum} vs ${pSum}).`;
+          resEl.style.color = '#ff4d6d';
+        }
+        updateMgBalance();
+      };
+    }
+
+    function playRoulette(pick) {
+      if (state.money < currentBet) {
+        document.getElementById('mg-result').textContent = '❌ Saldo insuficiente';
+        return;
+      }
+      state.money -= currentBet;
+      updateMgBalance();
+      AudioSys.play('spin');
+      const roll = Math.floor(Math.random() * 37);
+      const color = roll === 0 ? 'green' : (roll % 2 === 0 ? 'black' : 'red');
+      const label = color === 'green' ? '🟢 VERDE 0' : (color === 'red' ? `🔴 ROJO ${roll}` : `⚫ NEGRO ${roll}`);
+      const resEl = document.getElementById('mg-result');
+
+      if (pick === color) {
+        const mult = color === 'green' ? 14 : 2;
+        const win = currentBet * mult;
+        state.money += win;
+        state.totalEarned += win;
+        AudioSys.play('jackpot');
+        resEl.textContent = `🎉 Cayó ${label} — ¡Ganaste +${formatMoney(win)}!`;
+        resEl.style.color = '#ffd166';
+      } else {
+        resEl.textContent = `Cayó ${label}. ¡Suerte en la próxima!`;
+        resEl.style.color = '#94a3b8';
+      }
+      updateMgBalance();
+    }
+
+    function setupCocktailGame() {
+      let pos = 0, dir = 1;
+      const bar = document.getElementById('cocktail-bar');
+      const iv = setInterval(() => {
+        if (!document.getElementById('minigame-modal').classList.contains('open')) {
+          clearInterval(iv);
+          return;
+        }
+        pos += dir * 3.5;
+        if (pos >= 92 || pos <= 0) dir *= -1;
+        if (bar) bar.style.left = pos + '%';
+      }, 25);
+
+      document.getElementById('btn-mix-drink').onclick = () => {
+        if (state.money < currentBet) {
+          document.getElementById('mg-result').textContent = '❌ Saldo insuficiente';
+          return;
+        }
+        state.money -= currentBet;
+        const resEl = document.getElementById('mg-result');
+        if (pos >= 36 && pos <= 60) {
+          const win = currentBet * 3;
+          state.money += win;
+          state.totalEarned += win;
+          AudioSys.play('jackpot');
+          resEl.textContent = `🍸 ¡Cóctel Maestro! Propina +${formatMoney(win)}`;
+          resEl.style.color = '#06d6a0';
+        } else {
+          resEl.textContent = '💦 Se derramó fuera de la zona verde.';
+          resEl.style.color = '#ff4d6d';
+        }
+        updateMgBalance();
+      };
+    }
+
+    // =========================================================================
+    // 11. DRAWER (MÁQUINAS, PERSONAL, EXPANSIÓN, MISIONES, PRESTIGIO)
+    // =========================================================================
+    const drawer = document.getElementById('drawer');
+    const drawerTitle = document.getElementById('drawer-title');
+    const drawerContent = document.getElementById('drawer-content');
+    let currentTab = null;
+
+    function closeDrawer() {
+      drawer.classList.remove('open');
+      currentTab = null;
+      document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
+    }
+
+    function toggleDrawer(tab) {
+      if (currentTab === tab && drawer.classList.contains('open')) {
+        closeDrawer();
+        return;
+      }
+      currentTab = tab;
+      document.querySelectorAll('.dock-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      renderDrawer(tab);
+      drawer.classList.add('open');
+    }
+
+    function getQuestProgress(q) {
+      if (q.type === 'machines') return state.machines.length;
+      if (q.type === 'plays') return state.stats.plays || 0;
+      if (q.type === 'thieves') return state.stats.thievesCaught || 0;
+      if (q.type === 'expansion') return state.expansionLevel;
+      return 0;
+    }
+
+    function renderDrawer(tab) {
+      drawerContent.innerHTML = '';
+      if (tab === 'build') {
+        drawerTitle.textContent = '🎰 Catálogo de Máquinas 3D (14 Tipos)';
+        MACHINE_CATALOG.forEach(cat => {
+          const card = document.createElement('div');
+          card.className = 'item-card';
+          card.innerHTML = `
+            <div>
+              <div class="card-top"><span class="card-emoji">${cat.emoji}</span><span class="card-name">${cat.name}</span></div>
+              <div class="card-desc">${cat.desc}<br><strong style="color:#06d6a0;">~${formatMoney(cat.rate)}/s por sesión</strong></div>
+            </div>
+            <button class="card-btn" ${state.money < cat.cost ? 'disabled' : ''}>Construir (${formatMoney(cat.cost)})</button>
+          `;
+          card.querySelector('button').onclick = () => enterBuildMode(cat.id);
+          drawerContent.appendChild(card);
+        });
+      } else if (tab === 'staff') {
+        drawerTitle.textContent = '🤵 Contratar Personal';
+        STAFF_CATALOG.forEach(st => {
+          const lvl = state.staff[st.id] || 0;
+          const cost = Math.floor(st.baseCost * Math.pow(st.mult, lvl));
+          const card = document.createElement('div');
+          card.className = 'item-card';
+          card.innerHTML = `
+            <div>
+              <div class="card-top"><span class="card-emoji">${st.emoji}</span><span class="card-name">${st.name} (Nv.${lvl})</span></div>
+              <div class="card-desc">${st.desc}</div>
+            </div>
+            <button class="card-btn cyan" ${state.money < cost ? 'disabled' : ''}>Contratar (${formatMoney(cost)})</button>
+          `;
+          card.querySelector('button').onclick = () => {
+            if (state.money >= cost) {
+              state.money -= cost;
+              state.staff[st.id] = (state.staff[st.id] || 0) + 1;
+              syncStaffNPCs();
+              AudioSys.play('upgrade');
+              renderDrawer('staff');
+            }
+          };
+          drawerContent.appendChild(card);
+        });
+      } else if (tab === 'empire') {
+        drawerTitle.textContent = '🏢 Expansión y Mejoras del Dueño';
+        const nextExp = EXPANSIONS[state.expansionLevel];
+        const expCard = document.createElement('div');
+        expCard.className = 'item-card';
+        if (nextExp) {
+          expCard.innerHTML = `
+            <div>
+              <div class="card-top"><span class="card-emoji">🏗️</span><span class="card-name">${nextExp.name}</span></div>
+              <div class="card-desc">Amplía tu piso 3D y aumenta capacidad a ${nextExp.maxClients} clientes simultáneos.</div>
+            </div>
+            <button class="card-btn" ${state.money < nextExp.cost ? 'disabled' : ''}>Expandir (${formatMoney(nextExp.cost)})</button>
+          `;
+          expCard.querySelector('button').onclick = () => {
+            if (state.money >= nextExp.cost) {
+              state.money -= nextExp.cost;
+              state.expansionLevel++;
+              rebuildCasinoFloor();
+              AudioSys.play('upgrade');
+              showToast(`🏢 ¡Casino expandido a ${nextExp.name}!`);
+              renderDrawer('empire');
+            }
+          };
+        } else {
+          expCard.innerHTML = `<div class="card-top"><span class="card-emoji">🏆</span><span class="card-name">Mega Resort Máximo</span></div><div class="card-desc">Has alcanzado el tamaño máximo del Strip.</div>`;
+        }
+        drawerContent.appendChild(expCard);
+
+        const spdCost = Math.floor(350 * Math.pow(2.05, state.speedUpgrade - 1));
+        const spdCard = document.createElement('div');
+        spdCard.className = 'item-card';
+        spdCard.innerHTML = `
+          <div>
+            <div class="card-top"><span class="card-emoji">👟</span><span class="card-name">Zapatos Turbo (Nv.${state.speedUpgrade})</span></div>
+            <div class="card-desc">Muévete más rápido por el mundo abierto y tu casino.</div>
+          </div>
+          <button class="card-btn cyan" ${state.money < spdCost ? 'disabled' : ''}>Mejorar (${formatMoney(spdCost)})</button>
+        `;
+        spdCard.querySelector('button').onclick = () => {
+          if (state.money >= spdCost) {
+            state.money -= spdCost;
+            state.speedUpgrade++;
+            AudioSys.play('upgrade');
+            renderDrawer('empire');
+          }
+        };
+        drawerContent.appendChild(spdCard);
+
+        const magCost = Math.floor(400 * Math.pow(2.15, state.magnetUpgrade - 1));
+        const magCard = document.createElement('div');
+        magCard.className = 'item-card';
+        magCard.innerHTML = `
+          <div>
+            <div class="card-top"><span class="card-emoji">🧲</span><span class="card-name">Imán de Fichas (Nv.${state.magnetUpgrade})</span></div>
+            <div class="card-desc">Aumenta el alcance automático para recoger dinero al caminar.</div>
+          </div>
+          <button class="card-btn cyan" ${state.money < magCost ? 'disabled' : ''}>Mejorar (${formatMoney(magCost)})</button>
+        `;
+        magCard.querySelector('button').onclick = () => {
+          if (state.money >= magCost) {
+            state.money -= magCost;
+            state.magnetUpgrade++;
+            AudioSys.play('upgrade');
+            renderDrawer('empire');
+          }
+        };
+        drawerContent.appendChild(magCard);
+      } else if (tab === 'quests') {
+        drawerTitle.textContent = '🎯 Misiones del Imperio (8 Misiones)';
+        QUEST_CATALOG.forEach(q => {
+          const prog = Math.min(q.target, getQuestProgress(q));
+          const claimed = state.claimedQuests.includes(q.id);
+          const ready = !claimed && prog >= q.target;
+          const card = document.createElement('div');
+          card.className = 'item-card';
+          card.innerHTML = `
+            <div>
+              <div class="card-top"><span class="card-emoji">${claimed ? '✅' : '🎯'}</span><span class="card-name">${q.title}</span></div>
+              <div class="card-desc">${q.desc}<br><strong style="color:#ffd166;">Progreso: ${prog}/${q.target} • Premio: +${formatMoney(q.reward)}</strong></div>
+            </div>
+            <button class="card-btn green" ${!ready ? 'disabled' : ''}>${claimed ? 'Reclamada' : (ready ? 'Reclamar Premio' : 'En progreso')}</button>
+          `;
+          if (ready) {
+            card.querySelector('button').onclick = () => {
+              state.claimedQuests.push(q.id);
+              state.money += q.reward;
+              state.totalEarned += q.reward;
+              AudioSys.play('jackpot');
+              showToast(`🎯 ¡Misión completada! +${formatMoney(q.reward)}`);
+              renderDrawer('quests');
+            };
+          }
+          drawerContent.appendChild(card);
+        });
+      } else if (tab === 'prestige') {
+        drawerTitle.textContent = '👑 Torre de Prestigio Las Vegas';
+        const gainPoints = Math.floor(Math.sqrt(state.totalEarned / 25000));
+        const card = document.createElement('div');
+        card.className = 'item-card';
+        card.style.gridColumn = '1 / -1';
+        card.innerHTML = `
+          <div>
+            <div class="card-top"><span class="card-emoji">👑</span><span class="card-name">Vender Imperio y Renacer</span></div>
+            <div class="card-desc">
+              Multiplicador actual: <strong style="color:#00f0ff;">x${getPrestigeMult().toFixed(2)}</strong> (${state.prestigePoints} Estrellas VIP).<br>
+              Al reiniciar ahora ganarás <strong style="color:#ffd166;">+${gainPoints} Estrellas VIP</strong> (+20% ingresos permanentes cada una).
+            </div>
+          </div>
+          <button class="card-btn" ${gainPoints < 1 ? 'disabled' : ''}>Reiniciar por +${gainPoints} ⭐ (Req. $25,000 ganados)</button>
+        `;
+        card.querySelector('button').onclick = () => {
+          if (gainPoints >= 1) {
+            state.prestigePoints += gainPoints;
+            state.money = 150;
+            state.totalEarned = 150;
+            state.expansionLevel = 1;
+            state.staff = { cashier: 0, host: 0, bartender: 0, tech: 0, croupier: 0, guard: 0 };
+            machineMeshes.forEach(m => scene.remove(m));
+            machineMeshes.clear();
+            state.machines = [];
+            initStarterMachine();
+            rebuildCasinoFloor();
+            closeDrawer();
+            AudioSys.play('upgrade');
+            showToast(`👑 ¡Prestigio completado! Multiplicador x${getPrestigeMult().toFixed(2)}`);
+          }
+        };
+        drawerContent.appendChild(card);
+      }
+    }
+
+    document.querySelectorAll('.dock-btn').forEach(btn => {
+      btn.addEventListener('click', () => toggleDrawer(btn.dataset.tab));
+    });
+    document.getElementById('btn-close-drawer').addEventListener('click', closeDrawer);
+
+    // =========================================================================
+    // 12. GUARDADO Y BUCLE PRINCIPAL (60 FPS)
+    // =========================================================================
+    function saveGame(notify = false) {
+      const payload = {
+        money: state.money,
+        totalEarned: state.totalEarned,
+        prestigePoints: state.prestigePoints,
+        expansionLevel: state.expansionLevel,
+        speedUpgrade: state.speedUpgrade,
+        magnetUpgrade: state.magnetUpgrade,
+        machines: state.machines,
+        staff: state.staff,
+        stats: state.stats,
+        claimedQuests: state.claimedQuests
+      };
+      localStorage.setItem('vegas_empire_3d_v6', JSON.stringify(payload));
+      if (notify) showToast('💾 Partida guardada correctamente');
+    }
+
+    document.getElementById('btn-back-zentrix').addEventListener('click', () => {
+      saveGame(false);
+    });
+
+    function initStarterMachine() {
+      const starter = {
+        uid: 'm_starter',
+        type: 'slot',
+        x: 0,
+        z: -2,
+        rot: 0,
+        level: 1,
+        storedCash: 0,
+        broken: false
+      };
+      state.machines.push(starter);
+      createMachine3D(starter);
+    }
+
+    function loadGame() {
+      const raw = localStorage.getItem('vegas_empire_3d_v6');
+      if (raw) {
+        try {
+          const data = JSON.parse(raw);
+          Object.assign(state, data);
+          if (!state.machines || state.machines.length === 0) initStarterMachine();
+          else syncAllMachines3D();
+          syncStaffNPCs();
+          return;
+        } catch (e) {}
+      }
+      initStarterMachine();
+    }
+
+    document.getElementById('btn-save').addEventListener('click', () => saveGame(true));
+    document.getElementById('btn-sound').addEventListener('click', e => {
+      AudioSys.enabled = !AudioSys.enabled;
+      e.target.textContent = AudioSys.enabled ? '🔊' : '🔇';
+    });
+    document.getElementById('btn-quality').addEventListener('click', () => {
+      if (state.qualityMode === 'auto' || state.qualityMode === 'high') {
+        state.qualityMode = 'low';
+        renderer.setPixelRatio(1);
+        renderer.shadowMap.enabled = false;
+        showToast('⚡ Modo Rendimiento (Máximos FPS)');
+      } else {
+        state.qualityMode = 'high';
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+        renderer.shadowMap.enabled = true;
+        showToast('✨ Modo Calidad Alta');
+      }
+    });
+
+    let lastTime = performance.now();
+    let spawnTimer = 2.0;
+    let saveTimer = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastTime) / 1000, 0.08);
+      lastTime = now;
+
+      for (const car of stripCars) {
+        car.mesh.position.x += car.dir * car.speed * dt;
+        if (car.dir === 1 && car.mesh.position.x > 80) car.mesh.position.x = -80;
+        if (car.dir === -1 && car.mesh.position.x < -80) car.mesh.position.x = 80;
+      }
+
+      let moveX = joyInput.x;
+      let moveZ = joyInput.y;
+      if (keys['w'] || keys['arrowup']) moveZ -= 1;
+      if (keys['s'] || keys['arrowdown']) moveZ += 1;
+      if (keys['a'] || keys['arrowleft']) moveX -= 1;
+      if (keys['d'] || keys['arrowright']) moveX += 1;
+
+      const inputLen = Math.hypot(moveX, moveZ);
+      if (inputLen > 0.05) {
+        const nx = moveX / Math.max(1, inputLen);
+        const nz = moveZ / Math.max(1, inputLen);
+        const sin = Math.sin(camState.yaw);
+        const cos = Math.cos(camState.yaw);
+        const worldDX = nx * cos + nz * sin;
+        const worldDZ = -nx * sin + nz * cos;
+
+        const speed = player.baseSpeed * (1 + (state.speedUpgrade - 1) * 0.14);
+        player.pos.x = Math.max(-45, Math.min(45, player.pos.x + worldDX * speed * dt));
+        player.pos.z = Math.max(-35, Math.min(28, player.pos.z + worldDZ * speed * dt));
+
+        player.mesh.rotation.y = Math.atan2(worldDX, worldDZ);
+        player.mesh.position.y = Math.abs(Math.sin(now * 0.014)) * 0.14;
+      } else {
+        player.mesh.position.y *= 0.85;
+      }
+      player.mesh.position.x = player.pos.x;
+      player.mesh.position.z = player.pos.z;
+
+      camState.target.lerp(player.pos, 1 - Math.exp(-10 * dt));
+      const cx = camState.target.x + camState.distance * Math.sin(camState.yaw) * Math.cos(camState.pitch);
+      const cy = camState.target.y + camState.distance * Math.sin(camState.pitch);
+      const cz = camState.target.z + camState.distance * Math.cos(camState.yaw) * Math.cos(camState.pitch);
+      camera.position.set(cx, cy, cz);
+      camera.lookAt(camState.target.x, camState.target.y + 1.1, camState.target.z);
+
+      if (state.buildMode) {
+        const snap = getSnappedBuildPos();
+        previewMesh.position.set(snap.x, 0.9, snap.z);
+        const valid = canPlaceAt(snap.x, snap.z);
+        previewMesh.material.color.setHex(valid ? 0x06d6a0 : 0xff4d6d);
+      }
+
+      const playingMachineSet = new Set();
+      for (const c of clients) {
+        if (c.state === 'playing' && c.targetMachine) {
+          playingMachineSet.add(c.targetMachine.uid);
+        }
+      }
+
+      let activeSessionRatePerSec = 0;
+      nearestMachine = null;
+      let bestDist = 2.8;
+      const magnetRadius = 2.1 + (state.magnetUpgrade - 1) * 0.65;
+
+      for (const m of state.machines) {
+        const cat = MACHINE_CATALOG.find(c => c.id === m.type);
+        const mesh = machineMeshes.get(m.uid);
+        const dist = Math.hypot(player.pos.x - m.x, player.pos.z - m.z);
+        const hasPlayerPlaying = playingMachineSet.has(m.uid);
+
+        if (dist < bestDist) {
+          bestDist = dist;
+          nearestMachine = m;
+        }
+
+        if (mesh) {
+          const spinner = mesh.getObjectByName('spinner');
+          if (spinner && !m.broken && hasPlayerPlaying) spinner.rotation.y += 2.4 * dt;
+        }
+
+        if (!m.broken && hasPlayerPlaying && state.machines.length > 1 && Math.random() < 0.0028 * dt) {
+          m.broken = true;
+        }
+
+        const scr = mesh ? mesh.getObjectByName('screen') : null;
+        if (m.broken) {
+          if (scr) scr.material = SharedMat.broken;
+          if (state.staff.tech > 0 && Math.random() < 0.30 * state.staff.tech * dt) {
+            m.broken = false;
+          }
+        } else if (scr) {
+          if (m.storedCash >= 1) scr.material = SharedMat.readyScreen;
+          else if (hasPlayerPlaying) scr.material = SharedMat.cyanNeon;
+          else scr.material = SharedMat.idleScreen;
+        }
+
+        const sessionRate = cat.rate * (1 + (m.level - 1) * 0.42) * getCroupierMult() * getPrestigeMult();
+        if (hasPlayerPlaying && !m.broken) {
+          activeSessionRatePerSec += sessionRate;
+        }
+
+        if (state.staff.cashier > 0 && m.storedCash > 0) {
+          const autoRatio = Math.min(0.9, state.staff.cashier * 0.25);
+          const autoGain = m.storedCash * autoRatio * dt;
+          state.money += autoGain;
+          state.totalEarned += autoGain;
+          m.storedCash -= autoGain;
+        }
+
+        if (dist <= magnetRadius && m.storedCash >= 1) {
+          const collected = m.storedCash;
+          state.money += collected;
+          state.totalEarned += collected;
+          m.storedCash = 0;
+          AudioSys.play('coin');
+        }
+
+        if (mesh) {
+          const pile = mesh.getObjectByName('cashPile');
+          if (pile) {
+            pile.visible = m.storedCash >= 2;
+            pile.scale.y = Math.min(4, 0.6 + m.storedCash / (sessionRate * 3 + 15));
+          }
+        }
+      }
+
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnClient();
+        const hostBonus = (state.staff.host || 0) * 0.35;
+        spawnTimer = Math.max(1.6, (5.5 - state.machines.length * 0.25) / (1 + hostBonus));
+      }
+
+      const exp = EXPANSIONS[state.expansionLevel - 1];
+      for (let i = clients.length - 1; i >= 0; i--) {
+        const c = clients[i];
+        if (c.state !== 'leaving' && (!c.targetMachine || c.targetMachine.broken)) {
+          c.state = 'leaving';
+        }
+
+        if (c.state === 'entering') {
+          const tx = c.targetMachine.x;
+          const tz = c.targetMachine.z + 1.4;
+          const dx = tx - c.mesh.position.x;
+          const dz = tz - c.mesh.position.z;
+          const d = Math.hypot(dx, dz);
+          if (d > 0.25) {
+            c.mesh.position.x += (dx / d) * 3.6 * dt;
+            c.mesh.position.z += (dz / d) * 3.6 * dt;
+            c.mesh.rotation.y = Math.atan2(dx, dz);
+          } else {
+            c.state = 'playing';
+          }
+        } else if (c.state === 'playing') {
+          c.timer -= dt;
+          c.mesh.position.y = Math.abs(Math.sin(now * 0.01)) * 0.08;
+          if (c.timer <= 0) {
+            settleClientSession(c);
+            c.state = 'leaving';
+          }
+        } else {
+          const exitZ = exp.size / 2 + 7;
+          const dz = exitZ - c.mesh.position.z;
+          c.mesh.position.z += 3.8 * dt;
+          c.mesh.rotation.y = 0;
+          if (dz <= 0.3) {
+            scene.remove(c.mesh);
+            clients.splice(i, 1);
+          }
+        }
+      }
+
+      for (const s of staffNPCs) {
+        s.wait -= dt;
+        if (s.wait <= 0) {
+          const lim = exp.size / 2 - 1.5;
+          s.targetPos.set((Math.random() - 0.5) * lim * 2, 0, (Math.random() - 0.5) * lim * 2);
+          s.wait = 3 + Math.random() * 4;
+        }
+        const dx = s.targetPos.x - s.mesh.position.x;
+        const dz = s.targetPos.z - s.mesh.position.z;
+        const d = Math.hypot(dx, dz);
+        if (d > 0.3) {
+          s.mesh.position.x += (dx / d) * 3.0 * dt;
+          s.mesh.position.z += (dz / d) * 3.0 * dt;
+          s.mesh.rotation.y = Math.atan2(dx, dz);
+        }
+      }
+
+      if (state.machines.length >= 2) {
+        thiefTimer -= dt;
+        if (thiefTimer <= 0) {
+          spawnThief();
+          thiefTimer = 45 + Math.random() * 25;
+        }
+      }
+      for (let i = thieves.length - 1; i >= 0; i--) {
+        const th = thieves[i];
+        th.timer -= dt;
+        th.mesh.position.x += Math.sin(now * 0.005 + i) * 3.2 * dt;
+        if (state.staff.guard > 0 && Math.random() < 0.22 * state.staff.guard * dt) {
+          scene.remove(th.mesh);
+          thieves.splice(i, 1);
+          state.stats.thievesCaught++;
+          showToast('🕶️ ¡Tu Guardia de Élite arrestó al ladrón!');
+          continue;
+        }
+        if (th.timer <= 0) {
+          const stolen = Math.min(state.money * 0.12, 500);
+          state.money = Math.max(0, state.money - stolen);
+          scene.remove(th.mesh);
+          thieves.splice(i, 1);
+          showToast(`💸 El ladrón escapó con ${formatMoney(stolen)}`);
+        }
+      }
+
+      nearestZone = null;
+      if (Math.hypot(player.pos.x - (-18), player.pos.z - 6) < 4.2) nearestZone = 'shop';
+      if (Math.hypot(player.pos.x - 18, player.pos.z - 6) < 4.2) nearestZone = 'prestige';
+
+      const promptEl = document.getElementById('context-prompt');
+      const upgBtn = document.getElementById('btn-upgrade-near');
+      const playBtn = document.getElementById('btn-play-machine');
+      const actBtn = document.getElementById('btn-action');
+      actBtn.classList.remove('highlight');
+
+      if (thieves.some(t => t.mesh.position.distanceTo(player.pos) < 3.2)) {
+        promptEl.style.display = 'flex';
+        promptEl.textContent = '🚨 ¡Pulsa ACCIÓN [E] para atrapar al ladrón!';
+        actBtn.classList.add('highlight');
+        upgBtn.style.display = 'none';
+        playBtn.style.display = 'none';
+      } else if (nearestMachine) {
+        const cat = MACHINE_CATALOG.find(c => c.id === nearestMachine.type);
+        const occupiedNow = isMachineAssignedOrOccupied(nearestMachine.uid);
+        promptEl.style.display = 'flex';
+        if (nearestMachine.broken) {
+          promptEl.textContent = `⚠️ ${cat.name} averiada — Pulsa ACCIÓN [E] para reparar`;
+          actBtn.classList.add('highlight');
+          playBtn.style.display = 'none';
+        } else {
+          const statusTxt = nearestMachine.storedCash >= 1
+            ? `Listo: ${formatMoney(nearestMachine.storedCash)}`
+            : (occupiedNow ? 'Ocupada (1/1)' : 'Libre');
+          promptEl.textContent = `${cat.emoji} ${cat.name} Nv.${nearestMachine.level} (${statusTxt}) | [F] Jugar`;
+          playBtn.style.display = 'flex';
+        }
+        upgBtn.style.display = 'flex';
+      } else if (nearestZone === 'shop') {
+        promptEl.style.display = 'flex';
+        promptEl.textContent = '🏗️ Zona de Expansión — Pulsa ACCIÓN [E]';
+        upgBtn.style.display = 'none';
+        playBtn.style.display = 'none';
+      } else if (nearestZone === 'prestige') {
+        promptEl.style.display = 'flex';
+        promptEl.textContent = '👑 Torre de Prestigio — Pulsa ACCIÓN [E]';
+        upgBtn.style.display = 'none';
+        playBtn.style.display = 'none';
+      } else {
+        promptEl.style.display = 'none';
+        upgBtn.style.display = 'none';
+        playBtn.style.display = 'none';
+      }
+
+      document.getElementById('ui-money').textContent = formatMoney(state.money);
+      document.getElementById('ui-income').textContent = formatMoney(activeSessionRatePerSec) + '/s';
+      document.getElementById('ui-prestige').textContent = 'x' + getPrestigeMult().toFixed(2);
+      document.getElementById('ui-clients').textContent = `${clients.length}/${exp.maxClients}`;
+
+      saveTimer += dt;
+      if (saveTimer >= 15) {
+        saveTimer = 0;
+        saveGame(false);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    loadGame();
+    rebuildCasinoFloor();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

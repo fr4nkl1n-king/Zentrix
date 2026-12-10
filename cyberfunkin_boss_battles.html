@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>CyberFunkin' // 50 Boss Rhythm Battles</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --neon-purple: #b026ff;
+      --neon-cyan: #00f3ff;
+      --neon-green: #00ff66;
+      --neon-red: #ff2a6d;
+      --bg-dark: #070510;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-dark);
+      color: #f0f4ff;
+      font-family: 'Rajdhani', sans-serif;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    .cyber-grid {
+      background-color: var(--bg-dark);
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(176, 38, 255, 0.14), transparent 45%),
+        radial-gradient(circle at 85% 15%, rgba(0, 243, 255, 0.11), transparent 45%),
+        linear-gradient(to right, rgba(176, 38, 255, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 243, 255, 0.06) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    }
+
+    .font-display {
+      font-family: 'Orbitron', sans-serif;
+    }
+
+    .glow-purple { box-shadow: 0 0 12px rgba(176, 38, 255, 0.35); }
+    .glow-cyan { box-shadow: 0 0 12px rgba(0, 243, 255, 0.35); }
+    .glow-green { box-shadow: 0 0 12px rgba(0, 255, 102, 0.35); }
+    .glow-red { box-shadow: 0 0 12px rgba(255, 42, 109, 0.35); }
+
+    @keyframes floatBoss {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      50% { transform: translate3d(0, -5px, 0); }
+    }
+
+    .boss-idle {
+      animation: floatBoss 2.5s ease-in-out infinite;
+      will-change: transform;
+    }
+
+    .cyber-btn {
+      transition: transform 0.1s ease, filter 0.12s ease, background-color 0.12s ease;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      cursor: pointer;
+    }
+
+    .cyber-btn:hover:not(:disabled) {
+      filter: brightness(1.12);
+    }
+
+    .cyber-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .lane-touch-btn {
+      touch-action: none;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b081a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #7e22ce;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="cyber-grid flex flex-col min-h-dvh">
+
+  <!-- Toast Flotante -->
+  <div id="toastContainer" class="fixed top-3 right-3 z-50 flex flex-col gap-2 pointer-events-none max-w-[280px] sm:max-w-sm"></div>
+
+  <!-- Barra Superior -->
+  <header class="w-full border-b border-purple-500/30 bg-[#090616]/95 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 z-30 shrink-0">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-purple-600 via-fuchsia-500 to-cyan-400 flex items-center justify-center glow-purple font-display font-black text-white text-base sm:text-lg">
+        ⚡
+      </div>
+      <div>
+        <h1 class="font-display font-black text-base sm:text-xl tracking-wider bg-gradient-to-r from-cyan-400 via-purple-400 to-rose-500 bg-clip-text text-transparent">
+          CYBERFUNKIN'
+        </h1>
+        <p class="text-[10px] uppercase tracking-widest text-cyan-300/75 font-semibold -mt-0.5">50 Bosses · Synth Engine</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <button id="btnSoundToggle" class="cyber-btn px-2.5 py-1.5 rounded-xl bg-slate-900 text-cyan-200 border-cyan-500/35 text-xs font-bold flex items-center gap-1" title="Activar/Silenciar Audio">
+        <span id="soundIcon">🔊</span> <span class="hidden sm:inline" id="soundLabel">Audio ON</span>
+      </button>
+      <button id="btnNavLobby" class="cyber-btn px-3 py-1.5 rounded-xl bg-purple-950/90 text-purple-200 border-purple-500/40 text-xs sm:text-sm font-bold flex items-center gap-1.5">
+        <span>👾</span> <span>Niveles</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <main class="flex-1 w-full max-w-7xl mx-auto p-2.5 sm:p-5 flex flex-col">
+
+    <!-- ========================================================= -->
+    <!-- VISTA 1: 50 NIVELES PROGRESIVOS (FÁCIL -> TRYHARD)       -->
+    <!-- ========================================================= -->
+    <section id="viewLobby" class="flex-1 flex flex-col gap-3.5">
+      <div class="rounded-2xl border border-purple-500/30 bg-gradient-to-r from-[#120929] via-[#1a0b38] to-[#09182e] p-3.5 sm:p-5 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-display text-lg sm:text-2xl font-black text-white tracking-wide">
+              50 BOSSES · <span class="text-cyan-400">FÁCIL</span> A <span class="text-rose-500">TRYHARD</span>
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300">
+              Pistas de sintetizador originales generadas en tiempo real · Controles táctiles y teclado (<span class="text-cyan-300 font-bold">A S W D</span> / <span class="text-cyan-300 font-bold">Flechas</span>)
+            </p>
+          </div>
+          <div class="rounded-xl bg-black/55 border border-purple-500/30 px-3 py-2 text-xs font-display font-bold text-cyan-300">
+            Superados: <span id="clearedCountLabel" class="text-emerald-400">0</span> / <span class="text-white">50</span>
+          </div>
+        </div>
+
+        <!-- Filtros de Dificultad -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-1">
+          <button data-filter="ALL" class="filter-btn cyber-btn px-3 py-1.5 rounded-xl bg-purple-600 text-white text-xs font-display font-bold">
+            TODOS (50)
+          </button>
+          <button data-filter="FACIL" class="filter-btn cyber-btn px-3 py-1.5 rounded-xl bg-slate-900/90 text-emerald-300 border-emerald-500/30 text-xs font-display font-bold">
+            FÁCIL (1-10)
+          </button>
+          <button data-filter="NORMAL" class="filter-btn cyber-btn px-3 py-1.5 rounded-xl bg-slate-900/90 text-cyan-300 border-cyan-500/30 text-xs font-display font-bold">
+            NORMAL (11-20)
+          </button>
+          <button data-filter="DIFICIL" class="filter-btn cyber-btn px-3 py-1.5 rounded-xl bg-slate-900/90 text-purple-300 border-purple-500/30 text-xs font-display font-bold">
+            DIFÍCIL (21-30)
+          </button>
+          <button data-filter="EXTREMO" class="filter-btn cyber-btn px-3 py-1.5 rounded-xl bg-slate-900/90 text-amber-300 border-amber-500/30 text-xs font-display font-bold">
+            EXTREMO (31-40)
+          </button>
+          <button data-filter="TRYHARD" class="filter-btn cyber-btn px-3 py-1.5 rounded-xl bg-slate-900/90 text-rose-400 border-rose-500/40 text-xs font-display font-bold">
+            TRYHARD (41-50)
+          </button>
+        </div>
+      </div>
+
+      <div id="bossListGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VISTA 2: ARENA DE COMBATE RÍTMICO ADAPTATIVA (PC / MÓVIL) -->
+    <!-- ========================================================= -->
+    <section id="viewArena" class="hidden flex-1 flex flex-col gap-2">
+      <!-- Encabezado y Barra de Vida -->
+      <div class="rounded-2xl border border-purple-500/30 bg-[#0b071c]/95 p-2.5 sm:p-3 flex flex-col gap-2 shrink-0">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <div id="arenaLevelBadge" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-purple-900/60 border border-purple-400/50 flex items-center justify-center font-display font-black text-xs sm:text-sm text-white shrink-0">
+              #01
+            </div>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <h2 id="arenaBossName" class="font-display font-black text-xs sm:text-base text-rose-400 truncate">BOSS</h2>
+                <span id="arenaDiffTag" class="px-2 py-0.5 rounded text-[10px] font-display font-bold bg-purple-500/25 text-purple-200 border border-purple-400/40">
+                  FÁCIL · 95 BPM
+                </span>
+              </div>
+              <p id="arenaTrackTitle" class="text-[11px] sm:text-xs text-cyan-200 font-semibold truncate">♪ Pista</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button id="btnPauseGame" class="cyber-btn px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold">
+              ⏸ Pausa
+            </button>
+            <button id="btnExitArena" class="cyber-btn px-2.5 sm:px-3 py-1.5 rounded-xl bg-rose-950/90 border-rose-500/40 text-rose-300 text-xs font-bold">
+              ✖ Salir
+            </button>
+          </div>
+        </div>
+
+        <!-- Barra Tug-of-War -->
+        <div class="w-full flex flex-col gap-1">
+          <div class="flex justify-between text-[10px] sm:text-[11px] font-display font-bold px-1">
+            <span class="text-rose-400">BOSS</span>
+            <span id="arenaTimerText" class="text-slate-300">00:00 / 00:55</span>
+            <span class="text-cyan-400">TÚ</span>
+          </div>
+          <div class="relative w-full h-4 sm:h-5 rounded-full bg-[#150c2e] border border-purple-500/50 overflow-hidden">
+            <div class="absolute inset-0 bg-gradient-to-r from-rose-600 via-purple-600 to-fuchsia-600"></div>
+            <div id="healthPlayerFill" class="absolute top-0 right-0 bottom-0 bg-gradient-to-l from-emerald-400 via-cyan-400 to-blue-500 transition-[width] duration-75" style="width: 50%;"></div>
+            <div id="healthClashIcon" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#090616] border-2 border-white flex items-center justify-center text-xs transition-[left] duration-75" style="left: 50%;">
+              ⚡
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Zona de Juego: En PC se muestra en 2 columnas; en celular se apila limpiamente para maximizar el Canvas -->
+      <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-2.5 min-h-[420px]">
+
+        <!-- Escenario de Personajes + Marcadores (Compacto en móvil, panel lateral en PC) -->
+        <div class="lg:col-span-5 flex flex-col gap-2">
+          <div id="stageCard" class="rounded-2xl border border-purple-500/30 bg-gradient-to-b from-[#13092b] to-[#070412] p-2.5 sm:p-4 flex flex-col justify-between relative overflow-hidden">
+            <div class="grid grid-cols-3 gap-1.5 text-center bg-black/50 rounded-xl p-1.5 sm:p-2 border border-white/10">
+              <div>
+                <div class="text-[9px] sm:text-[10px] text-slate-400 uppercase font-bold">Puntos</div>
+                <div id="hudScore" class="font-display text-xs sm:text-base font-black text-white">0</div>
+              </div>
+              <div>
+                <div class="text-[9px] sm:text-[10px] text-slate-400 uppercase font-bold">Combo</div>
+                <div id="hudCombo" class="font-display text-xs sm:text-base font-black text-cyan-400">0x</div>
+              </div>
+              <div>
+                <div class="text-[9px] sm:text-[10px] text-slate-400 uppercase font-bold">Precisión</div>
+                <div id="hudAccuracy" class="font-display text-xs sm:text-base font-black text-emerald-400">100%</div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-around py-2 sm:py-5">
+              <div class="flex flex-col items-center">
+                <div id="bossCharacterSprite" class="boss-idle w-16 h-16 sm:w-28 sm:h-28 rounded-2xl bg-gradient-to-br from-rose-600/30 to-purple-900/50 border-2 border-rose-500/60 flex items-center justify-center transition-transform duration-100"></div>
+                <span id="bossPoseLabel" class="mt-1 px-2 py-0.5 rounded bg-rose-950/80 text-rose-300 text-[9px] sm:text-[10px] font-display font-bold tracking-wider uppercase">
+                  IDLE
+                </span>
+              </div>
+
+              <span class="font-display font-black text-base sm:text-xl text-purple-400/70 italic">VS</span>
+
+              <div class="flex flex-col items-center">
+                <div id="playerCharacterSprite" class="w-16 h-16 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-br from-cyan-500/30 to-blue-900/50 border-2 border-cyan-400/60 flex items-center justify-center transition-transform duration-100">
+                  <svg viewBox="0 0 100 100" class="w-12 h-12 sm:w-16 sm:h-16">
+                    <circle cx="50" cy="48" r="28" fill="#0f172a" stroke="#00f3ff" stroke-width="4"/>
+                    <path d="M22 38 Q50 15 78 38" fill="#b026ff" stroke="#00f3ff" stroke-width="3"/>
+                    <rect x="32" y="42" width="36" height="12" rx="6" fill="#00f3ff"/>
+                    <circle cx="41" cy="48" r="3" fill="#050510"/>
+                    <circle cx="59" cy="48" r="3" fill="#050510"/>
+                    <path d="M40 62 Q50 70 60 62" stroke="#00ff66" stroke-width="3" fill="none" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <span id="playerPoseLabel" class="mt-1 px-2 py-0.5 rounded bg-cyan-950/80 text-cyan-300 text-[9px] sm:text-[10px] font-display font-bold tracking-wider uppercase">
+                  LISTO
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Guía rápida en PC -->
+          <div class="hidden lg:flex flex-col gap-1.5 rounded-2xl border border-cyan-500/20 bg-[#0b081b]/90 p-3.5 text-xs text-slate-300">
+            <div class="font-display font-bold text-cyan-300 text-xs uppercase tracking-wider">Controles en PC</div>
+            <p>• Golpea las notas al llegar a la línea superior con <span class="text-white font-bold">A, S, W, D</span> o <span class="text-white font-bold">←, ↓, ↑, →</span>.</p>
+            <p>• Mantén pulsada la tecla o botón en las notas con barra larga.</p>
+            <p id="pcTierTip" class="text-purple-300 font-semibold"></p>
+          </div>
+        </div>
+
+        <!-- Pista de Ritmo (Canvas) + Botones Táctiles -->
+        <div class="lg:col-span-7 flex flex-col gap-2 flex-1">
+          <div id="canvasContainer" class="relative flex-1 min-h-[300px] sm:min-h-[400px] rounded-2xl border-2 border-purple-500/40 bg-[#060411] overflow-hidden">
+            <canvas id="gameCanvas"></canvas>
+
+            <div id="arenaOverlay" class="hidden absolute inset-0 bg-[#060411]/88 flex flex-col items-center justify-center p-4 sm:p-6 text-center z-20">
+              <div id="overlayContent" class="max-w-md w-full flex flex-col items-center gap-3.5"></div>
+            </div>
+          </div>
+
+          <!-- 4 Botones Táctiles para Celular / Tablet / Clic -->
+          <div class="grid grid-cols-4 gap-2 shrink-0">
+            <button data-lane="0" class="lane-touch-btn h-14 sm:h-14 rounded-2xl bg-purple-950/90 border-2 border-purple-500/75 flex items-center justify-center text-purple-200 font-display font-black text-2xl glow-purple">
+              ⬅
+            </button>
+            <button data-lane="1" class="lane-touch-btn h-14 sm:h-14 rounded-2xl bg-cyan-950/90 border-2 border-cyan-500/75 flex items-center justify-center text-cyan-200 font-display font-black text-2xl glow-cyan">
+              ⬇
+            </button>
+            <button data-lane="2" class="lane-touch-btn h-14 sm:h-14 rounded-2xl bg-emerald-950/90 border-2 border-emerald-500/75 flex items-center justify-center text-emerald-200 font-display font-black text-2xl glow-green">
+              ⬆
+            </button>
+            <button data-lane="3" class="lane-touch-btn h-14 sm:h-14 rounded-2xl bg-rose-950/90 border-2 border-rose-500/75 flex items-center justify-center text-rose-200 font-display font-black text-2xl glow-red">
+              ➡
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // --------------------------------------------------------------------------
+    // 1. CONSTANTES Y ESTADO
+    // --------------------------------------------------------------------------
+    const TOTAL_LEVELS = 50;
+    const STORAGE_SCORES_KEY = 'cyberfunkin_50_scores_v1';
+    const STORAGE_CLEARED_KEY = 'cyberfunkin_50_cleared_v1';
+
+    const LANE_COLORS = [
+      { main: '#b026ff', light: '#e0aaff', name: 'LEFT' },
+      { main: '#00f3ff', light: '#a5f3fc', name: 'DOWN' },
+      { main: '#00ff66', light: '#bbf7d0', name: 'UP' },
+      { main: '#ff2a6d', light: '#fecdd3', name: 'RIGHT' }
+    ];
+
+    const KEY_TO_LANE = {
+      'ArrowLeft': 0,  'KeyA': 0,
+      'ArrowDown': 1,  'KeyS': 1,
+      'ArrowUp': 2,    'KeyW': 2, 'KeyK': 2,
+      'ArrowRight': 3, 'KeyD': 3, 'KeyL': 3
+    };
+
+    const HIT_WINDOWS = {
+      SICK: 0.068,
+      GOOD: 0.128,
+      BAD:  0.188,
+      MISS: 0.245
+    };
+
+    const BOSS_WORDS = [
+      'GLITCH', 'PULSE', 'VORTEX', 'PHANTOM', 'CIPHER', 'VOLT', 'NEON', 'APEX',
+      'KRONOS', 'SPECTER', 'NOVA', 'STRIKE', 'BLITZ', 'HEX', 'WRAITH', 'OMEGA',
+      'DRIFT', 'SONIC', 'TITAN', 'ZERO', 'CYBER', 'FURY', 'ECHO', 'PRISM',
+      'HYPER', 'SHARD', 'FLUX', 'ROGUE', 'SURGE', 'KAIRO', 'REAPER', 'SOLAR',
+      'LUNAR', 'NEXUS', 'BYTE', 'SPARK', 'CRYO', 'PYRO', 'STATIC', 'TURBO',
+      'QUANTUM', 'VECTOR', 'MATRIX', 'VALKYRIE', 'OVERRULE', 'CRIMSON', 'COBALT', 'INFINITY',
+      'NIGHTMARE', 'GODMODE'
+    ];
+
+    const TRACK_NAMES = [
+      'Warmup Circuit', 'Soft Lo-Fi Grid', 'Chill Pulse', 'Morning Bus', 'Neon Walk',
+      'Arcade Breeze', 'Velvet Step', 'Pixel Cruise', 'Midnight Lane', 'Subway Beat',
+      'Cyber Groove', 'Pulse Runner', 'Electric Dusk', 'Synth Highway', 'Laser Alley',
+      'Rhythm Core', 'Data Stream', 'Voltage Rush', 'Turbo District', 'Night Shift',
+      'Shadow Tempo', 'Hyper Drive', 'Neon Storm', 'Chrome Chase', 'Bass Reactor',
+      'Overclocked', 'Plasma Beat', 'Digital Riot', 'Phantom Sync', 'Gravity Fall',
+      'Sonic Surge', 'Zero Latency', 'Cyber Hellfire', 'Vortex Spin', 'Apex Rush',
+      'Crimson Pulse', 'Shockwave 99', 'Adrenaline Loop', 'Inferno Grid', 'Breakdown',
+      'Tryhard Fever', '极限 Beat', 'Insane Clock', 'Omega Strain', 'Demon Tempo',
+      'Limit Break', 'Chaos Engine', 'Final Overdrive', 'Abyssal Tryhard', 'Godslayer BPM'
+    ];
+
+    const BOSS_THEMES = [
+      { archetype: 'phantom', primary: '#b026ff', secondary: '#00f3ff', accent: '#f472b6' },
+      { archetype: 'mecha',   primary: '#00f3ff', secondary: '#3b82f6', accent: '#38bdf8' },
+      { archetype: 'valkyrie',primary: '#00ff66', secondary: '#06b6d4', accent: '#a3e635' },
+      { archetype: 'demon',   primary: '#ff2a6d', secondary: '#b026ff', accent: '#fb7185' }
+    ];
+
+    const SCALES = [
+      [130.81, 146.83, 155.56, 174.61, 196.00, 233.08, 261.63], // C minor
+      [110.00, 123.47, 130.81, 146.83, 164.81, 196.00, 220.00], // A minor
+      [146.83, 164.81, 174.61, 196.00, 220.00, 261.63, 293.66], // D minor
+      [98.00,  110.00, 116.54, 130.81, 146.83, 174.61, 196.00]  // G minor
+    ];
+
+    let allLevels = [];
+    let activeFilter = 'ALL';
+    let bestScores = {};
+    let clearedLevels = {};
+    let hudDirty = false;
+    let lastFrameTime = 0;
+
+    let gameState = {
+      level: null,
+      isPlaying: false,
+      isPaused: false,
+      pauseStartedAt: 0,
+      songTime: 0,
+      elapsedSongTime: 0,
+      duration: 55,
+      bpm: 100,
+      beatInterval: 0.6,
+      lastBeatIndex: -1,
+      scrollSpeed: 420,
+      notes: [],
+      particles: [],
+      judgments: [],
+      lanePressed: [false, false, false, false],
+      laneFlash: [0, 0, 0, 0],
+      health: 50,
+      score: 0,
+      combo: 0,
+      maxCombo: 0,
+      stats: { sick: 0, good: 0, bad: 0, miss: 0 },
+      screenShake: 0,
+      animFrameId: null
+    };
+
+    // --------------------------------------------------------------------------
+    // 2. GENERACIÓN DE LOS 50 NIVELES (NIVEL 1 FÁCIL -> NIVEL 50 TRYHARD)
+    // --------------------------------------------------------------------------
+    function getDifficultyTier(levelNum) {
+      if (levelNum <= 10) {
+        return {
+          key: 'FACIL',
+          label: 'FÁCIL',
+          badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50',
+          tip: 'Ritmo tranquilo ideal para calentar y acostumbrarte a las flechas.'
+        };
+      }
+      if (levelNum <= 20) {
+        return {
+          key: 'NORMAL',
+          label: 'NORMAL',
+          badgeClass: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/50',
+          tip: 'Aparecen corcheas y notas sostenidas moderadas.'
+        };
+      }
+      if (levelNum <= 30) {
+        return {
+          key: 'DIFICIL',
+          label: 'DIFÍCIL',
+          badgeClass: 'bg-purple-500/20 text-purple-300 border-purple-400/50',
+          tip: 'Patrones más rápidos, dobles golpes y mayor desgaste de vida.'
+        };
+      }
+      if (levelNum <= 40) {
+        return {
+          key: 'EXTREMO',
+          label: 'EXTREMO',
+          badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-400/50',
+          tip: 'Alta velocidad y ráfagas continuas: mantén el combo activo.'
+        };
+      }
+      return {
+        key: 'TRYHARD',
+        label: 'TRYHARD',
+        badgeClass: 'bg-rose-500/25 text-rose-300 border-rose-500/60',
+        tip: 'Modo Tryhard: BPM agresivo, semicorcheas densas y castigo severo si fallas.'
+      };
+    }
+
+    function createSeededRng(seed) {
+      let a = seed >>> 0;
+      return function () {
+        let t = (a += 0x6d2b79f5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function build50Levels() {
+      const levels = [];
+      for (let i = 0; i < TOTAL_LEVELS; i++) {
+        const levelNum = i + 1;
+        const progress = i / (TOTAL_LEVELS - 1);
+        const tier = getDifficultyTier(levelNum);
+        const rng = createSeededRng(9000 + levelNum * 131);
+
+        const bpm = Math.round(90 + Math.pow(progress, 1.08) * 115);
+        const duration = Math.round(48 + progress * 42);
+        const scrollSpeed = Math.round(370 + progress * 440);
+
+        let subdivision = 1;
+        if (levelNum >= 11 && levelNum <= 25) subdivision = 2;
+        else if (levelNum >= 26 && levelNum <= 38) subdivision = 3;
+        else if (levelNum >= 39) subdivision = 4;
+
+        const spawnProbMain = 0.55 + progress * 0.43;
+        const spawnProbSub = levelNum <= 10 ? 0.0 : (0.12 + progress * 0.52);
+        const doubleProb = levelNum <= 8 ? 0.0 : Math.min(0.45, Math.pow(progress, 1.4) * 0.45);
+        const holdProb = levelNum <= 4 ? 0.05 : (0.12 + (1 - progress * 0.5) * 0.14);
+
+        const hpDrain = Number((3.4 + Math.pow(progress, 1.2) * 7.2).toFixed(2));
+        const hpGain = Number((3.6 - progress * 1.6).toFixed(2));
+
+        const word = BOSS_WORDS[i % BOSS_WORDS.length];
+        const bossName = `${word} LV.${String(levelNum).padStart(2, '0')}`;
+        const trackName = TRACK_NAMES[i % TRACK_NAMES.length];
+        const theme = BOSS_THEMES[i % BOSS_THEMES.length];
+        const baseScale = SCALES[i % SCALES.length];
+        const pitchShift = 0.88 + ((levelNum * 37) % 29) / 100;
+        const scale = baseScale.map(freq => Number((freq * pitchShift).toFixed(2)));
+
+        const waveforms = ['triangle', 'sawtooth', 'square', 'sine'];
+        const bassWaveforms = ['triangle', 'sawtooth', 'sine'];
+        const leadWaveform = waveforms[(levelNum * 3 + Math.floor(rng() * 4)) % waveforms.length];
+        const bassWaveform = bassWaveforms[(levelNum + Math.floor(rng() * 3)) % bassWaveforms.length];
+
+        const groovePattern = [];
+        for (let g = 0; g < 8; g++) {
+          let drumMask = 0;
+          if (g === 0) drumMask |= 1;
+          if (g === 4) drumMask |= 1;
+          if (g === 2 || g === 6) drumMask |= 2;
+          if (levelNum >= 6 && rng() < (0.18 + progress * 0.45)) drumMask |= 1;
+          if (levelNum >= 12 && (g % 2 === 1) && rng() < (0.25 + progress * 0.5)) drumMask |= 4;
+          if (levelNum >= 25 && g === 7 && rng() < 0.5) drumMask |= 2;
+          groovePattern.push(drumMask);
+        }
+
+        const bassPattern = [];
+        const melodyPattern = [];
+        for (let m = 0; m < 8; m++) {
+          bassPattern.push(Math.floor(rng() * scale.length));
+          const activeLead = (levelNum <= 10) ? (m % 2 === 0 || rng() < 0.35) : (rng() < 0.72);
+          melodyPattern.push(activeLead ? {
+            degree: Math.floor(rng() * scale.length),
+            octave: (levelNum > 20 && rng() < 0.38) ? 2 : 1
+          } : null);
+        }
+
+        const swing = (levelNum % 3 === 0) ? Number((0.04 + (rng() * 0.08)).toFixed(3)) : 0;
+
+        levels.push({
+          id: `level_${levelNum}`,
+          number: levelNum,
+          name: bossName,
+          trackName,
+          tier,
+          bpm,
+          duration,
+          scrollSpeed,
+          subdivision,
+          spawnProbMain,
+          spawnProbSub,
+          doubleProb,
+          holdProb,
+          hpDrain,
+          hpGain,
+          theme,
+          scale,
+          leadWaveform,
+          bassWaveform,
+          groovePattern,
+          bassPattern,
+          melodyPattern,
+          swing,
+          rngSeed: 50000 + levelNum * 977
+        });
+      }
+      return levels;
+    }
+
+    function generateChartForLevel(level) {
+      const rng = createSeededRng(level.rngSeed);
+      const beatSec = 60 / level.bpm;
+      const stepSec = beatSec / level.subdivision;
+      const notes = [];
+
+      let t = 1.8;
+      const endTime = level.duration - 1.5;
+      let lastLane = -1;
+      let stepIdx = 0;
+      let id = 0;
+
+      while (t < endTime) {
+        const barSlot = stepIdx % 8;
+        const isMain = (stepIdx % level.subdivision === 0);
+        const grooveHit = (level.groovePattern[barSlot] & 1) !== 0;
+        const melHit = Boolean(level.melodyPattern[barSlot]);
+        const baseProb = isMain ? level.spawnProbMain : level.spawnProbSub;
+        const prob = Math.min(0.99, baseProb * (grooveHit || melHit ? 1.15 : 0.72));
+
+        if (rng() < prob) {
+          let lane;
+          if (melHit && level.melodyPattern[barSlot]) {
+            lane = level.melodyPattern[barSlot].degree % 4;
+          } else {
+            lane = (barSlot + Math.floor(rng() * 2)) % 4;
+          }
+          if (lane === lastLane && rng() < 0.68) {
+            lane = (lane + 1 + Math.floor(rng() * 3)) % 4;
+          }
+          lastLane = lane;
+
+          let holdDuration = 0;
+          if (isMain && rng() < level.holdProb && t + beatSec * 1.5 < endTime) {
+            holdDuration = Number((beatSec * (level.number > 35 ? 0.85 : 1.15)).toFixed(3));
+          }
+
+          const swingOffset = (stepIdx % 2 === 1 && level.swing > 0) ? stepSec * level.swing : 0;
+
+          notes.push({
+            id: id++,
+            lane,
+            time: Number(Math.max(0.5, t + swingOffset).toFixed(3)),
+            holdDuration,
+            hit: false,
+            missed: false,
+            holding: false,
+            holdCompleted: false
+          });
+
+          if (isMain && holdDuration === 0 && rng() < level.doubleProb) {
+            const secondLane = (lane + 1 + Math.floor(rng() * 3)) % 4;
+            if (secondLane !== lane) {
+              notes.push({
+                id: id++,
+                lane: secondLane,
+                time: Number(t.toFixed(3)),
+                holdDuration: 0,
+                hit: false,
+                missed: false,
+                holding: false,
+                holdCompleted: false
+              });
+            }
+          }
+
+          if (holdDuration > 0) {
+            t += holdDuration;
+            stepIdx += Math.max(1, Math.round(holdDuration / stepSec));
+            continue;
+          }
+        }
+
+        t += stepSec;
+        stepIdx++;
+      }
+
+      return notes;
+    }
+
+    // --------------------------------------------------------------------------
+    // 3. MOTOR DE SÍNTESIS DE AUDIO ORIGINAL (WEB AUDIO API)
+    // --------------------------------------------------------------------------
+    class RhythmSynthAudio {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+        this.stepTimer = null;
+        this.stepIndex = 0;
+        this.scale = SCALES[0];
+        this.bpm = 100;
+        this.tierKey = 'FACIL';
+        this.groovePattern = [1, 0, 2, 0, 1, 0, 2, 0];
+        this.bassPattern = [0, 2, 4, 2, 0, 3, 5, 4];
+        this.melodyPattern = [null, null, null, null, null, null, null, null];
+        this.leadWaveform = 'triangle';
+        this.bassWaveform = 'triangle';
+      }
+
+      unlock() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      setEnabled(val) {
+        this.enabled = val;
+        if (!val) this.stopSequencer();
+        this.updateButtonUI();
+      }
+
+      updateButtonUI() {
+        const icon = document.getElementById('soundIcon');
+        const label = document.getElementById('soundLabel');
+        if (icon) icon.textContent = this.enabled ? '🔊' : '🔇';
+        if (label) label.textContent = this.enabled ? 'Audio ON' : 'Muted';
+      }
+
+      startSequencer(level) {
+        this.stopSequencer();
+        if (!this.enabled) return;
+        this.unlock();
+
+        this.bpm = level.bpm;
+        this.scale = level.scale;
+        this.tierKey = level.tier.key;
+        this.groovePattern = level.groovePattern || [1, 0, 2, 0, 1, 0, 2, 0];
+        this.bassPattern = level.bassPattern || [0, 2, 4, 2, 0, 3, 5, 4];
+        this.melodyPattern = level.melodyPattern || [];
+        this.leadWaveform = level.leadWaveform || 'triangle';
+        this.bassWaveform = level.bassWaveform || 'triangle';
+        this.stepIndex = 0;
+
+        const stepMs = Math.max(70, Math.round((60000 / this.bpm) / 2));
+
+        const tick = () => {
+          if (!this.enabled || !gameState.isPlaying || gameState.isPaused) return;
+          if (!this.ctx) return;
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+
+          const now = this.ctx.currentTime;
+          const s = this.stepIndex;
+          const slot = s % 8;
+          const mask = this.groovePattern[slot] || 0;
+
+          if ((mask & 1) !== 0) {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            const startPitch = this.tierKey === 'TRYHARD' ? 170 : (this.tierKey === 'FACIL' ? 120 : 140);
+            osc.frequency.setValueAtTime(startPitch, now);
+            osc.frequency.exponentialRampToValueAtTime(38, now + 0.13);
+
+            gain.gain.setValueAtTime(0.20, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.14);
+          }
+
+          if ((mask & 2) !== 0) {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(245, now);
+            osc.frequency.exponentialRampToValueAtTime(86, now + 0.08);
+
+            gain.gain.setValueAtTime(0.10, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.085);
+          }
+
+          if ((mask & 4) !== 0) {
+            const hatOsc = this.ctx.createOscillator();
+            const hatGain = this.ctx.createGain();
+            hatOsc.type = 'square';
+            hatOsc.frequency.setValueAtTime(880 + (slot * 55), now);
+            hatOsc.frequency.exponentialRampToValueAtTime(380, now + 0.035);
+
+            hatGain.gain.setValueAtTime(0.024, now);
+            hatGain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+
+            hatOsc.connect(hatGain);
+            hatGain.connect(this.ctx.destination);
+            hatOsc.start(now);
+            hatOsc.stop(now + 0.035);
+          }
+
+          const bassDeg = this.bassPattern[slot] ?? (slot % this.scale.length);
+          const bassFreq = this.scale[bassDeg % this.scale.length];
+          const bassOsc = this.ctx.createOscillator();
+          const bassGain = this.ctx.createGain();
+          bassOsc.type = this.bassWaveform;
+          bassOsc.frequency.setValueAtTime(bassFreq, now);
+
+          const durSec = Math.min(0.25, (stepMs / 1000) * 0.85);
+          bassGain.gain.setValueAtTime(0.052, now);
+          bassGain.gain.exponentialRampToValueAtTime(0.001, now + durSec);
+
+          bassOsc.connect(bassGain);
+          bassGain.connect(this.ctx.destination);
+          bassOsc.start(now);
+          bassOsc.stop(now + durSec);
+
+          const melNote = this.melodyPattern[slot];
+          if (melNote) {
+            const leadFreq = this.scale[melNote.degree % this.scale.length] * (melNote.octave || 1) * 2;
+            const leadOsc = this.ctx.createOscillator();
+            const leadGain = this.ctx.createGain();
+            leadOsc.type = this.leadWaveform;
+            leadOsc.frequency.setValueAtTime(leadFreq, now);
+
+            leadGain.gain.setValueAtTime(0.035, now);
+            leadGain.gain.exponentialRampToValueAtTime(0.001, now + durSec * 0.9);
+
+            leadOsc.connect(leadGain);
+            leadGain.connect(this.ctx.destination);
+            leadOsc.start(now);
+            leadOsc.stop(now + durSec * 0.9);
+          }
+
+          this.stepIndex++;
+        };
+
+        tick();
+        this.stepTimer = setInterval(tick, stepMs);
+      }
+
+      stopSequencer() {
+        if (this.stepTimer) {
+          clearInterval(this.stepTimer);
+          this.stepTimer = null;
+        }
+      }
+
+      playHit(lane, isSick) {
+        if (!this.enabled) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        const laneFreqs = [261.63, 329.63, 392.00, 523.25];
+        osc.type = isSick ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(laneFreqs[lane] * (isSick ? 1.5 : 1.0), now);
+        osc.frequency.exponentialRampToValueAtTime(90, now + 0.065);
+
+        gain.gain.setValueAtTime(0.085, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.065);
+      }
+
+      playMiss() {
+        if (!this.enabled) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(130, now);
+        osc.frequency.linearRampToValueAtTime(60, now + 0.11);
+
+        gain.gain.setValueAtTime(0.075, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.11);
+      }
+    }
+
+    const audioEngine = new RhythmSynthAudio();
+
+    // --------------------------------------------------------------------------
+    // 4. AVATARES SVG DE BOSSES
+    // --------------------------------------------------------------------------
+    function getBossSVG(theme) {
+      const p = theme?.primary || '#b026ff';
+      const s = theme?.secondary || '#00f3ff';
+      const a = theme?.accent || '#ff2a6d';
+
+      switch (theme?.archetype) {
+        case 'mecha':
+          return `
+            <svg viewBox="0 0 100 100" class="w-12 h-12 sm:w-20 sm:h-20">
+              <rect x="20" y="18" width="60" height="62" rx="12" fill="#18122b" stroke="${s}" stroke-width="4"/>
+              <polygon points="20,28 8,14 24,14" fill="${a}"/>
+              <polygon points="80,28 92,14 76,14" fill="${a}"/>
+              <rect x="28" y="36" width="44" height="14" rx="4" fill="${p}"/>
+              <circle cx="40" cy="43" r="4" fill="#fff"/>
+              <circle cx="60" cy="43" r="4" fill="#fff"/>
+              <rect x="32" y="60" width="36" height="8" rx="3" fill="${s}"/>
+            </svg>`;
+        case 'valkyrie':
+          return `
+            <svg viewBox="0 0 100 100" class="w-12 h-12 sm:w-20 sm:h-20">
+              <polygon points="50,10 85,45 70,88 30,88 15,45" fill="#1e0b36" stroke="${p}" stroke-width="4"/>
+              <path d="M12 40 L30 28 M88 40 L70 28" stroke="${s}" stroke-width="4" stroke-linecap="round"/>
+              <ellipse cx="38" cy="48" rx="7" ry="4" fill="${a}"/>
+              <ellipse cx="62" cy="48" rx="7" ry="4" fill="${a}"/>
+              <path d="M40 68 L50 62 L60 68" stroke="${s}" stroke-width="3.5" fill="none"/>
+            </svg>`;
+        case 'demon':
+          return `
+            <svg viewBox="0 0 100 100" class="w-12 h-12 sm:w-20 sm:h-20">
+              <circle cx="50" cy="52" r="30" fill="#1f0614" stroke="${p}" stroke-width="4"/>
+              <path d="M26 30 Q14 10 34 22" fill="${p}"/>
+              <path d="M74 30 Q86 10 66 22" fill="${p}"/>
+              <polygon points="32,44 46,50 32,54" fill="${a}"/>
+              <polygon points="68,44 54,50 68,54" fill="${a}"/>
+              <path d="M32 68 L40 62 L50 69 L60 62 L68 68" stroke="${s}" stroke-width="3.5" fill="none"/>
+            </svg>`;
+        case 'phantom':
+        default:
+          return `
+            <svg viewBox="0 0 100 100" class="w-12 h-12 sm:w-20 sm:h-20">
+              <path d="M22 82 L22 44 A28 28 0 0 1 78 44 L78 82 L66 72 L50 82 L34 72 Z" fill="#14092b" stroke="${p}" stroke-width="4"/>
+              <circle cx="39" cy="46" r="6" fill="${s}"/>
+              <circle cx="61" cy="46" r="6" fill="${a}"/>
+              <rect x="38" y="60" width="24" height="5" rx="2.5" fill="${s}"/>
+            </svg>`;
+      }
+    }
+
+    // --------------------------------------------------------------------------
+    // 5. PROGRESO LOCAL Y RENDERIZADO DEL MENÚ DE 50 NIVELES
+    // --------------------------------------------------------------------------
+    function loadProgress() {
+      try {
+        bestScores = JSON.parse(localStorage.getItem(STORAGE_SCORES_KEY) || '{}') || {};
+      } catch (e) {
+        bestScores = {};
+      }
+      try {
+        clearedLevels = JSON.parse(localStorage.getItem(STORAGE_CLEARED_KEY) || '{}') || {};
+      } catch (e) {
+        clearedLevels = {};
+      }
+    }
+
+    function saveProgress(levelId, score, victory) {
+      if (score > (bestScores[levelId] || 0)) {
+        bestScores[levelId] = score;
+        try { localStorage.setItem(STORAGE_SCORES_KEY, JSON.stringify(bestScores)); } catch (e) {}
+      }
+      if (victory) {
+        clearedLevels[levelId] = true;
+        try { localStorage.setItem(STORAGE_CLEARED_KEY, JSON.stringify(clearedLevels)); } catch (e) {}
+      }
+    }
+
+    function updateClearedCounter() {
+      const count = Object.keys(clearedLevels).length;
+      document.getElementById('clearedCountLabel').textContent = String(count);
+    }
+
+    function renderLevelsLobby() {
+      updateClearedCounter();
+      const grid = document.getElementById('bossListGrid');
+      const filtered = activeFilter === 'ALL'
+        ? allLevels
+        : allLevels.filter(lvl => lvl.tier.key === activeFilter);
+
+      const frag = document.createDocumentFragment();
+
+      filtered.forEach((lvl) => {
+        const best = bestScores[lvl.id] || 0;
+        const isCleared = Boolean(clearedLevels[lvl.id]);
+
+        const card = document.createElement('div');
+        card.className = `rounded-2xl border ${isCleared ? 'border-emerald-500/45 bg-[#0b171b]/95' : 'border-purple-500/30 bg-[#0e0922]/95'} hover:border-cyan-400/60 transition-colors p-3.5 sm:p-4 flex flex-col justify-between gap-3`;
+
+        card.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-purple-950/80 to-slate-900 border border-purple-400/35 flex items-center justify-center shrink-0">
+              ${getBossSVG(lvl.theme)}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-1 mb-1">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-display font-bold bg-black/60 text-white border border-white/15">
+                  #${String(lvl.number).padStart(2, '0')}
+                </span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-display font-bold border ${lvl.tier.badgeClass}">
+                  ${lvl.tier.label}
+                </span>
+                ${isCleared ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-display font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">✓</span>' : ''}
+              </div>
+              <h3 class="font-display font-black text-sm sm:text-base text-white truncate">${lvl.name}</h3>
+              <p class="text-xs text-cyan-200 font-semibold truncate">♪ ${lvl.trackName}</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 rounded-xl bg-black/45 p-2 text-center border border-white/5">
+            <div>
+              <div class="text-[10px] text-slate-400 uppercase">BPM</div>
+              <div class="font-display text-xs font-bold text-cyan-300">${lvl.bpm}</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-slate-400 uppercase">Tiempo</div>
+              <div class="font-display text-xs font-bold text-slate-200">${lvl.duration}s</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-slate-400 uppercase">Récord</div>
+              <div class="font-display text-xs font-bold text-emerald-300">${best.toLocaleString()}</div>
+            </div>
+          </div>
+
+          <button data-level-num="${lvl.number}" class="play-level-btn w-full cyber-btn py-2.5 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-600 text-white font-display font-bold text-xs sm:text-sm tracking-wider flex items-center justify-center gap-2 glow-purple">
+            <span>⚔️</span> <span>JUGAR NIVEL ${lvl.number}</span>
+          </button>
+        `;
+
+        frag.appendChild(card);
+      });
+
+      grid.innerHTML = '';
+      grid.appendChild(frag);
+
+      grid.querySelectorAll('.play-level-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const num = parseInt(btn.dataset.levelNum, 10);
+          const lvl = allLevels.find(item => item.number === num);
+          if (lvl) startLevel(lvl);
+        });
+      });
+    }
+
+    // --------------------------------------------------------------------------
+    // 6. CANVAS RESPONSIVO Y MOTOR DE RITMO
+    // --------------------------------------------------------------------------
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    let cachedW = 360;
+    let cachedH = 420;
+
+    function resizeCanvas() {
+      const container = document.getElementById('canvasContainer');
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+      cachedW = Math.max(240, Math.floor(rect.width));
+      cachedH = Math.max(280, Math.floor(rect.height));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(cachedW * dpr);
+      canvas.height = Math.floor(cachedH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener('resize', () => {
+      if (!document.getElementById('viewArena').classList.contains('hidden')) {
+        resizeCanvas();
+      }
+    });
+
+    function switchView(viewName) {
+      document.getElementById('viewLobby').classList.add('hidden');
+      document.getElementById('viewArena').classList.add('hidden');
+
+      if (viewName === 'lobby') {
+        stopLevel();
+        renderLevelsLobby();
+        document.getElementById('viewLobby').classList.remove('hidden');
+      } else {
+        document.getElementById('viewArena').classList.remove('hidden');
+        requestAnimationFrame(() => resizeCanvas());
+      }
+    }
+
+    function stopLevel() {
+      gameState.isPlaying = false;
+      gameState.isPaused = false;
+      audioEngine.stopSequencer();
+      if (gameState.animFrameId) {
+        cancelAnimationFrame(gameState.animFrameId);
+        gameState.animFrameId = null;
+      }
+    }
+
+    function startLevel(level) {
+      stopLevel();
+      audioEngine.unlock();
+
+      const now = performance.now();
+      gameState = {
+        level,
+        isPlaying: true,
+        isPaused: false,
+        pauseStartedAt: 0,
+        songTime: 0,
+        elapsedSongTime: 0,
+        duration: level.duration,
+        bpm: level.bpm,
+        beatInterval: 60 / level.bpm,
+        lastBeatIndex: -1,
+        scrollSpeed: level.scrollSpeed,
+        notes: generateChartForLevel(level),
+        particles: [],
+        judgments: [],
+        lanePressed: [false, false, false, false],
+        laneFlash: [0, 0, 0, 0],
+        health: 50,
+        score: 0,
+        combo: 0,
+        maxCombo: 0,
+        stats: { sick: 0, good: 0, bad: 0, miss: 0 },
+        screenShake: 0,
+        animFrameId: null,
+        _runOriginPerf: now
+      };
+
+      hudDirty = true;
+      lastFrameTime = now;
+
+      document.getElementById('arenaLevelBadge').textContent = `#${String(level.number).padStart(2, '0')}`;
+      document.getElementById('arenaBossName').textContent = level.name;
+      document.getElementById('arenaDiffTag').textContent = `${level.tier.label} · ${level.bpm} BPM`;
+      document.getElementById('arenaTrackTitle').textContent = `♪ ${level.trackName}`;
+      document.getElementById('pcTierTip').textContent = level.tier.tip;
+      document.getElementById('bossCharacterSprite').innerHTML = getBossSVG(level.theme);
+      document.getElementById('btnPauseGame').textContent = '⏸ Pausa';
+      document.getElementById('arenaOverlay').classList.add('hidden');
+
+      updateHUD();
+      switchView('arena');
+      audioEngine.startSequencer(level);
+      gameState.animFrameId = requestAnimationFrame(gameLoop);
+    }
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+    }
+
+    function updateHUD() {
+      document.getElementById('hudScore').textContent = gameState.score.toLocaleString();
+      document.getElementById('hudCombo').textContent = `${gameState.combo}x`;
+
+      const total = gameState.stats.sick + gameState.stats.good + gameState.stats.bad + gameState.stats.miss;
+      const weighted = gameState.stats.sick * 1 + gameState.stats.good * 0.8 + gameState.stats.bad * 0.4;
+      const acc = total === 0 ? 100 : Math.round((weighted / total) * 100);
+      document.getElementById('hudAccuracy').textContent = `${acc}%`;
+
+      const hp = Math.max(0, Math.min(100, gameState.health));
+      document.getElementById('healthPlayerFill').style.width = `${hp}%`;
+      document.getElementById('healthClashIcon').style.left = `${100 - hp}%`;
+      document.getElementById('arenaTimerText').textContent = `${formatTime(gameState.songTime)} / ${formatTime(gameState.duration)}`;
+    }
+
+    function triggerLaneInput(lane, isDown) {
+      if (!gameState.isPlaying || gameState.isPaused) return;
+      gameState.lanePressed[lane] = isDown;
+
+      if (!isDown) {
+        for (let i = 0; i < gameState.notes.length; i++) {
+          const n = gameState.notes[i];
+          if (n.lane === lane && n.holding && !n.holdCompleted) {
+            n.holding = false;
+            n.holdCompleted = true;
+          }
+        }
+        return;
+      }
+
+      gameState.laneFlash[lane] = 1.0;
+
+      const candidate = gameState.notes.find(n =>
+        !n.hit && !n.missed && n.lane === lane && Math.abs(n.time - gameState.songTime) <= HIT_WINDOWS.BAD
+      );
+
+      if (candidate) {
+        const diff = Math.abs(candidate.time - gameState.songTime);
+        candidate.hit = true;
+        if (candidate.holdDuration > 0) {
+          candidate.holding = true;
+        }
+
+        const lvl = gameState.level;
+        let label = '¡BAD!';
+        let color = '#fbbf24';
+        let pts = 50;
+        let hpGain = lvl.hpGain * 0.45;
+        let isSick = false;
+
+        if (diff <= HIT_WINDOWS.SICK) {
+          label = '¡SICK!';
+          color = '#00ff66';
+          pts = 350;
+          hpGain = lvl.hpGain;
+          isSick = true;
+          gameState.stats.sick++;
+          gameState.screenShake = 3.5;
+        } else if (diff <= HIT_WINDOWS.GOOD) {
+          label = '¡GOOD!';
+          color = '#00f3ff';
+          pts = 200;
+          hpGain = lvl.hpGain * 0.75;
+          gameState.stats.good++;
+        } else {
+          gameState.stats.bad++;
+        }
+
+        audioEngine.playHit(lane, isSick);
+        gameState.combo++;
+        if (gameState.combo > gameState.maxCombo) gameState.maxCombo = gameState.combo;
+
+        const mult = 1 + Math.min(3, Math.floor(gameState.combo / 12) * 0.25);
+        gameState.score += Math.round(pts * mult);
+        gameState.health = Math.min(100, gameState.health + hpGain);
+        hudDirty = true;
+
+        spawnParticles(lane, LANE_COLORS[lane].main);
+        addJudgment(label, color);
+        animatePose('player', lane);
+      }
+    }
+
+    function animatePose(who, lane) {
+      const dirs = ['IZQ', 'ABAJO', 'ARRIBA', 'DER'];
+      if (who === 'player') {
+        const el = document.getElementById('playerCharacterSprite');
+        document.getElementById('playerPoseLabel').textContent = dirs[lane] || 'FLOW';
+        el.style.transform = lane === 0 ? 'translate3d(-6px,0,0) scale(1.05)' :
+                             lane === 3 ? 'translate3d(6px,0,0) scale(1.05)' :
+                             lane === 2 ? 'translate3d(0,-6px,0) scale(1.05)' : 'translate3d(0,5px,0) scale(1.05)';
+        setTimeout(() => { el.style.transform = 'translate3d(0,0,0) scale(1)'; }, 110);
+      } else {
+        const el = document.getElementById('bossCharacterSprite');
+        document.getElementById('bossPoseLabel').textContent = `HIT ${dirs[lane]}`;
+        el.style.transform = 'scale(1.08) rotate(-2deg)';
+        setTimeout(() => { el.style.transform = 'scale(1) rotate(0deg)'; }, 120);
+      }
+    }
+
+    function spawnParticles(lane, color) {
+      const laneW = cachedW / 4;
+      const cx = lane * laneW + laneW / 2;
+      const cy = 68;
+      for (let i = 0; i < 8; i++) {
+        const ang = (Math.PI * 2 * i) / 8 + Math.random() * 0.3;
+        const spd = 80 + Math.random() * 130;
+        gameState.particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          r: 2.5 + Math.random() * 2.5,
+          color,
+          alpha: 1
+        });
+      }
+    }
+
+    function addJudgment(text, color) {
+      gameState.judgments.push({
+        text,
+        color,
+        yOff: 0,
+        alpha: 1,
+        scale: 1.15
+      });
+    }
+
+    function gameLoop(now) {
+      if (!gameState.isPlaying) return;
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      if (!gameState.isPaused) {
+        updateLogic(dt);
+      }
+      renderCanvas();
+
+      if (gameState.isPlaying) {
+        gameState.animFrameId = requestAnimationFrame(gameLoop);
+      }
+    }
+
+    function updateLogic(dt) {
+      gameState.elapsedSongTime += dt;
+      gameState.songTime = gameState.elapsedSongTime;
+
+      const beatIdx = Math.floor(gameState.songTime / gameState.beatInterval);
+      if (beatIdx > gameState.lastBeatIndex) {
+        gameState.lastBeatIndex = beatIdx;
+      }
+
+      const lvl = gameState.level;
+      for (let i = 0; i < gameState.notes.length; i++) {
+        const n = gameState.notes[i];
+
+        if (n.holding && !n.holdCompleted) {
+          if (gameState.lanePressed[n.lane]) {
+            gameState.score += Math.round(130 * dt);
+            gameState.health = Math.min(100, gameState.health + 2.2 * dt);
+            hudDirty = true;
+            if (gameState.songTime >= n.time + n.holdDuration) {
+              n.holding = false;
+              n.holdCompleted = true;
+              spawnParticles(n.lane, '#00ff66');
+            }
+          } else {
+            n.holding = false;
+            n.holdCompleted = true;
+          }
+        }
+
+        if (!n.hit && !n.missed && (gameState.songTime - n.time) > HIT_WINDOWS.MISS) {
+          n.missed = true;
+          gameState.combo = 0;
+          gameState.stats.miss++;
+          gameState.health = Math.max(0, gameState.health - lvl.hpDrain);
+          hudDirty = true;
+          audioEngine.playMiss();
+          addJudgment('¡MISS!', '#ff2a6d');
+          animatePose('boss', n.lane);
+        }
+      }
+
+      for (let i = gameState.particles.length - 1; i >= 0; i--) {
+        const p = gameState.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.alpha -= dt * 2.8;
+        if (p.alpha <= 0) gameState.particles.splice(i, 1);
+      }
+
+      for (let i = gameState.judgments.length - 1; i >= 0; i--) {
+        const j = gameState.judgments[i];
+        j.yOff -= dt * 44;
+        j.alpha -= dt * 1.5;
+        j.scale = Math.max(1, j.scale - dt * 1.2);
+        if (j.alpha <= 0) gameState.judgments.splice(i, 1);
+      }
+
+      for (let i = 0; i < 4; i++) {
+        if (gameState.laneFlash[i] > 0) {
+          gameState.laneFlash[i] = Math.max(0, gameState.laneFlash[i] - dt * 5.5);
+        }
+      }
+
+      if (gameState.screenShake > 0) {
+        gameState.screenShake = Math.max(0, gameState.screenShake - dt * 26);
+      }
+
+      if (hudDirty) {
+        updateHUD();
+        hudDirty = false;
+      } else {
+        document.getElementById('arenaTimerText').textContent = `${formatTime(gameState.songTime)} / ${formatTime(gameState.duration)}`;
+      }
+
+      if (gameState.health <= 0) {
+        endLevel(false);
+      } else if (gameState.songTime >= gameState.duration) {
+        endLevel(true);
+      }
+    }
+
+    function renderCanvas() {
+      const w = cachedW;
+      const h = cachedH;
+
+      ctx.fillStyle = '#060411';
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.save();
+      if (gameState.screenShake > 0) {
+        ctx.translate(
+          (Math.random() - 0.5) * gameState.screenShake,
+          (Math.random() - 0.5) * gameState.screenShake
+        );
+      }
+
+      const laneW = w / 4;
+      const recY = 68;
+      const rad = Math.min(26, laneW * 0.34);
+
+      for (let i = 0; i < 4; i++) {
+        const x = i * laneW;
+        ctx.fillStyle = i % 2 === 0 ? '#110a28' : '#0b061d';
+        ctx.fillRect(x, 0, laneW, h);
+
+        if (gameState.laneFlash[i] > 0) {
+          const alphaHex = Math.round(gameState.laneFlash[i] * 55).toString(16).padStart(2, '0');
+          ctx.fillStyle = `${LANE_COLORS[i].main}${alphaHex}`;
+          ctx.fillRect(x, 0, laneW, h * 0.6);
+        }
+
+        ctx.strokeStyle = 'rgba(176, 38, 255, 0.16)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = 'rgba(0, 243, 255, 0.25)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, recY);
+      ctx.lineTo(w, recY);
+      ctx.stroke();
+
+      for (let i = 0; i < 4; i++) {
+        const cx = i * laneW + laneW / 2;
+        const sc = gameState.lanePressed[i] ? 0.9 : 1.0;
+        drawArrow(ctx, cx, recY, rad * sc, i, gameState.lanePressed[i] ? LANE_COLORS[i].main : '#1e1638', LANE_COLORS[i].main);
+      }
+
+      const notes = gameState.notes;
+      for (let i = 0; i < notes.length; i++) {
+        const n = notes[i];
+        if (n.hit && !n.holding) continue;
+        const dtNote = n.time - gameState.songTime;
+        if (dtNote > 2.4) break;
+
+        const y = recY + dtNote * gameState.scrollSpeed;
+        const tailH = (n.holdDuration || 0) * gameState.scrollSpeed;
+        if (y + tailH < -45 || y > h + 45) continue;
+
+        const cx = n.lane * laneW + laneW / 2;
+        const cObj = LANE_COLORS[n.lane];
+
+        if (n.holdDuration > 0 && !n.holdCompleted) {
+          const sy = n.holding ? recY : y;
+          const ey = y + tailH;
+          if (ey > sy) {
+            ctx.fillStyle = `${cObj.main}66`;
+            ctx.strokeStyle = cObj.main;
+            ctx.lineWidth = 2;
+            const bw = rad * 0.65;
+            ctx.beginPath();
+            ctx.roundRect(cx - bw / 2, sy, bw, ey - sy, 7);
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+
+        if (!n.hit) {
+          ctx.globalAlpha = n.missed ? 0.3 : 1.0;
+          drawArrow(ctx, cx, y, rad, n.lane, cObj.main, '#ffffff');
+          ctx.globalAlpha = 1.0;
+        }
+      }
+
+      for (let i = 0; i < gameState.particles.length; i++) {
+        const p = gameState.particles[i];
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1.0;
+
+      for (let i = 0; i < gameState.judgments.length; i++) {
+        const j = gameState.judgments[i];
+        ctx.globalAlpha = Math.max(0, j.alpha);
+        ctx.font = `900 ${Math.round(24 * j.scale)}px Orbitron, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = j.color;
+        ctx.fillText(j.text, w / 2, recY + 86 + j.yOff);
+      }
+      ctx.globalAlpha = 1.0;
+
+      ctx.restore();
+    }
+
+    function drawArrow(ctx, x, y, r, lane, fill, stroke) {
+      const rots = [Math.PI, Math.PI / 2, -Math.PI / 2, 0];
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rots[lane]);
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(r, 0);
+      ctx.lineTo(0, -r * 0.9);
+      ctx.lineTo(0, -r * 0.42);
+      ctx.lineTo(-r * 0.88, -r * 0.42);
+      ctx.lineTo(-r * 0.88, r * 0.42);
+      ctx.lineTo(0, r * 0.42);
+      ctx.lineTo(0, r * 0.9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function endLevel(victory) {
+      gameState.isPlaying = false;
+      audioEngine.stopSequencer();
+      saveProgress(gameState.level.id, gameState.score, victory);
+
+      const total = gameState.stats.sick + gameState.stats.good + gameState.stats.bad + gameState.stats.miss;
+      const weighted = gameState.stats.sick * 1 + gameState.stats.good * 0.8 + gameState.stats.bad * 0.4;
+      const acc = total === 0 ? 100 : Math.round((weighted / total) * 100);
+      const nextLevel = allLevels.find(l => l.number === gameState.level.number + 1);
+
+      const overlay = document.getElementById('arenaOverlay');
+      document.getElementById('overlayContent').innerHTML = `
+        <div class="text-4xl sm:text-5xl">${victory ? '🏆' : '💀'}</div>
+        <h3 class="font-display text-xl sm:text-3xl font-black ${victory ? 'text-emerald-400' : 'text-rose-500'}">
+          ${victory ? '¡NIVEL SUPERADO!' : 'DERROTA'}
+        </h3>
+        <p class="text-xs text-cyan-200 font-semibold">
+          Nivel ${gameState.level.number} · ${gameState.level.name} (${gameState.level.tier.label})
+        </p>
+
+        <div class="w-full grid grid-cols-2 gap-2 bg-black/55 p-3 rounded-2xl border border-purple-500/30 text-left">
+          <div>
+            <div class="text-[10px] text-slate-400 uppercase">Puntos</div>
+            <div class="font-display text-base sm:text-lg font-black text-white">${gameState.score.toLocaleString()}</div>
+          </div>
+          <div>
+            <div class="text-[10px] text-slate-400 uppercase">Precisión / Combo</div>
+            <div class="font-display text-base sm:text-lg font-black text-cyan-400">${acc}% · ${gameState.maxCombo}x</div>
+          </div>
+          <div class="col-span-2 grid grid-cols-4 gap-1 pt-2 border-t border-white/10 text-center text-[11px] font-bold">
+            <span class="text-emerald-400">SICK:${gameState.stats.sick}</span>
+            <span class="text-cyan-400">GOOD:${gameState.stats.good}</span>
+            <span class="text-amber-400">BAD:${gameState.stats.bad}</span>
+            <span class="text-rose-400">MISS:${gameState.stats.miss}</span>
+          </div>
+        </div>
+
+        <div class="w-full flex flex-col sm:flex-row gap-2 pt-1">
+          ${victory && nextLevel ? `
+            <button id="btnNextLevel" class="flex-1 cyber-btn py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-display font-black text-xs sm:text-sm">
+              ▶ NIVEL ${nextLevel.number}
+            </button>
+          ` : ''}
+          <button id="btnRetryLevel" class="flex-1 cyber-btn py-2.5 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-600 text-white font-display font-bold text-xs sm:text-sm">
+            🔄 REINTENTAR
+          </button>
+          <button id="btnBackLevels" class="flex-1 cyber-btn py-2.5 px-4 rounded-xl bg-slate-800 text-slate-200 font-display font-bold text-xs sm:text-sm">
+            👾 NIVELES
+          </button>
+        </div>
+      `;
+      overlay.classList.remove('hidden');
+
+      const nextBtn = document.getElementById('btnNextLevel');
+      if (nextBtn && nextLevel) {
+        nextBtn.addEventListener('click', () => startLevel(nextLevel));
+      }
+      document.getElementById('btnRetryLevel').addEventListener('click', () => startLevel(gameState.level));
+      document.getElementById('btnBackLevels').addEventListener('click', () => switchView('lobby'));
+    }
+
+    // --------------------------------------------------------------------------
+    // 7. INICIALIZACIÓN Y EVENTOS (TECLADO + TÁCTIL + FILTROS)
+    // --------------------------------------------------------------------------
+    document.addEventListener('DOMContentLoaded', () => {
+      loadProgress();
+      allLevels = build50Levels();
+      renderLevelsLobby();
+      audioEngine.updateButtonUI();
+
+      document.getElementById('btnNavLobby').addEventListener('click', () => switchView('lobby'));
+      document.getElementById('btnExitArena').addEventListener('click', () => switchView('lobby'));
+
+      document.getElementById('btnSoundToggle').addEventListener('click', () => {
+        audioEngine.setEnabled(!audioEngine.enabled);
+        if (audioEngine.enabled && gameState.isPlaying && !gameState.isPaused && gameState.level) {
+          audioEngine.startSequencer(gameState.level);
+        }
+      });
+
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeFilter = btn.dataset.filter;
+          document.querySelectorAll('.filter-btn').forEach(b => {
+            b.classList.remove('bg-purple-600', 'text-white');
+            b.classList.add('bg-slate-900/90');
+          });
+          btn.classList.remove('bg-slate-900/90');
+          btn.classList.add('bg-purple-600', 'text-white');
+          renderLevelsLobby();
+        });
+      });
+
+      document.getElementById('btnPauseGame').addEventListener('click', () => {
+        if (!gameState.isPlaying) return;
+        gameState.isPaused = !gameState.isPaused;
+        const btn = document.getElementById('btnPauseGame');
+        const overlay = document.getElementById('arenaOverlay');
+
+        if (gameState.isPaused) {
+          audioEngine.stopSequencer();
+          btn.textContent = '▶ Reanudar';
+          document.getElementById('overlayContent').innerHTML = `
+            <div class="text-4xl">⏸</div>
+            <h3 class="font-display text-2xl font-black text-cyan-300">PAUSA</h3>
+            <button id="btnResumeGame" class="cyber-btn py-2.5 px-6 rounded-xl bg-cyan-400 text-slate-950 font-display font-black text-sm">
+              ▶ CONTINUAR
+            </button>
+          `;
+          overlay.classList.remove('hidden');
+          document.getElementById('btnResumeGame').addEventListener('click', () => {
+            document.getElementById('btnPauseGame').click();
+          });
+        } else {
+          lastFrameTime = performance.now();
+          btn.textContent = '⏸ Pausa';
+          overlay.classList.add('hidden');
+          if (gameState.level) audioEngine.startSequencer(gameState.level);
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.repeat) return;
+        if (e.code in KEY_TO_LANE && gameState.isPlaying && !gameState.isPaused) {
+          e.preventDefault();
+          triggerLaneInput(KEY_TO_LANE[e.code], true);
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code in KEY_TO_LANE) {
+          triggerLaneInput(KEY_TO_LANE[e.code], false);
+        }
+      });
+
+      document.querySelectorAll('.lane-touch-btn').forEach(btn => {
+        const lane = parseInt(btn.dataset.lane, 10);
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          triggerLaneInput(lane, true);
+        });
+        btn.addEventListener('pointerup', (e) => {
+          e.preventDefault();
+          triggerLaneInput(lane, false);
+        });
+        btn.addEventListener('pointerleave', () => triggerLaneInput(lane, false));
+        btn.addEventListener('pointercancel', () => triggerLaneInput(lane, false));
+      });
+    });
+  </script>
+</body>
+</html>
